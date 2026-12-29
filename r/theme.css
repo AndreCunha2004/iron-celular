@@ -1,0 +1,323 @@
+/* IRON: tokens e componentes. Identidade de folhinha de parede.
+   0.29: a aparência são três escolhas independentes (Configurações › Aparência):
+     tema     claro ou escuro (prefers-color-scheme, pelo nativeTheme do main)
+     paleta   <html data-palette>: "preto" (padrão, os tokens do :root) e as de "Paletas", mais abaixo
+     cantos   <html data-cantos>: "arredondado" (padrão) ou "geometrico"
+   Todo fundo é opaco. Contraste de texto conferido em scripts/test-0290-aparencia.mjs (4,5:1 em todas). */
+@import url('./fonts/fonts.css');
+
+:root, [data-palette="preto"] {
+  color-scheme: light;
+  --paper: #F4F6F3; --sheet: #FFFFFF; --sheet-2: #F0F2EE;
+  --ink: #15181C; --ink-2: #454D56; --muted: #626A74;
+  --line: #D6D9D3; --line-2: #E4E6E1;
+  --pen: #2340C8; --pen-soft: #E2E7FA;
+  --pen-fin: #1B62B5; --pen-fin-soft: #E1ECF9; /* Finanças: azul próprio, longe do violeta da conta pmo.dev; nas outras paletas segue --pen */
+  --maybe: #8A5C00; --maybe-soft: #FFF3CC; /* M50: amarelo do "a confirmar" */
+  --acc-pessoal: #D97757; --acc-pessoal-soft: #FBE9E1; /* M38: conta Pessoal = laranja do Claude */
+  --acc-timenow: #00A793; --acc-timenow-soft: #D9F3EF; --acc-pmodev: #6E56CF; --acc-pmodev-soft: #ECE8FB; /* M39 */
+  --f-p: #3E6FB0; --f-d: #2E8B6E; --f-c: #B0862A; --f-a: #8A5BB5; --p-6: #C2457A; --p-7: #0B8584; --auto: #E07B1F; /* M73: fases do PDCA, polos e automação */
+  --marker: #F6D924; --hl: rgba(246, 217, 36, .72); --aviso: #F6D924; /* --marker é enfeite e segue a paleta; --aviso é informação e não muda */
+  --domingo: #BC2A25; --danger: #B8322A; --ok: #19693F; --ok-soft: #DFF0E6;
+  --bind: #121417;
+
+  /* barra lateral */
+  --nav-hover: #F3F4F1; --nav-active: #ECEEEA;
+
+  /* pílula escura, na cor da paleta; no claro ela troca estas cores pelas do painel (shell.css), salvo "Sempre escura" */
+  --strip: #08090B; --strip-ink: #E8EBEE; --strip-muted: #9AA3AD; --strip-line: rgba(255, 255, 255, .13);
+  --strip-hover: rgba(255, 255, 255, .10); --strip-field: rgba(255, 255, 255, .07); --strip-field-line: rgba(255, 255, 255, .10);
+  --strip-field-focus: rgba(255, 255, 255, .12); --strip-placeholder: rgba(232, 235, 238, .60);
+  --strip-focus: #8FA3FF; --strip-buddy: #F0A585; --strip-late: #FF8A7F;
+  /* M44: mascote da pílula na cor da conta (tons claros para a faixa escura; ≥ 3:1 como gráfico) */
+  --strip-acc-pessoal: #E0896B; --strip-acc-timenow: #33C2AE; --strip-acc-pmodev: #A08CF0;
+
+  --cat-pessoal: #2F5BD8; --cat-faculdade: #0B8584; --cat-provas: #C02A4A;
+  --cat-tcc: #94602A; --cat-estagio: #7B4AD0; --cat-saude: #2E8B47;
+  --cat-financas: #B7860B; --cat-casa: #C2457A; --cat-lazer: #D2691E;
+
+  --font-display: 'Big Shoulders Display', 'Bahnschrift Condensed', 'Arial Narrow', sans-serif;
+  --font-text: 'Onest', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+
+  --shadow: 0 10px 30px rgba(17, 20, 24, .22), 0 2px 6px rgba(17, 20, 24, .12);
+  /* curta: a janela termina 16 px depois do painel, e uma sombra longa sairia cortada */
+  --shadow-panel: 0 10px 14px -10px rgba(17, 20, 24, .34), 0 4px 6px -4px rgba(17, 20, 24, .16);
+  --shadow-pill: 0 8px 12px -8px rgba(0, 0, 0, .55), 0 2px 4px rgba(0, 0, 0, .20);
+  --dur: 180ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root, [data-palette="preto"] {
+    color-scheme: dark;
+    --paper: #040506; --sheet: #0D0F11; --sheet-2: #15181B;
+    --ink: #E8EBEE; --ink-2: #B9C0C8; --muted: #8B939D;
+    --line: #262A30; --line-2: #1B1E23;
+    --pen: #8FA3FF; --pen-soft: #1B2241;
+    --pen-fin: #6DB3FF; --pen-fin-soft: #132A42;
+    --maybe: #F2C14E; --maybe-soft: #3A3115;
+    --acc-pessoal: #E0896B; --acc-pessoal-soft: #3A2219;
+    --acc-timenow: #33C2AE; --acc-timenow-soft: #12332F; --acc-pmodev: #A08CF0; --acc-pmodev-soft: #241E3D;
+    --f-p: #6F9BD6; --f-d: #4FB896; --f-c: #D3AA4E; --f-a: #B08ADB; --p-6: #E07AA6; --p-7: #3FB8B6; --auto: #F0954A;
+    --marker: #E6CB2A; --hl: rgba(230, 203, 42, .32); --aviso: #E6CB2A;
+    --domingo: #FF7468; --danger: #FF7B6E; --ok: #4FC786; --ok-soft: #14301F;
+    --bind: #1D2025;
+    --nav-hover: #14171A; --nav-active: #1E2226;
+
+    --cat-pessoal: #7D9BF2; --cat-faculdade: #3CC4C2; --cat-provas: #F27A92;
+    --cat-tcc: #D3A26B; --cat-estagio: #B391F2; --cat-saude: #6BCB84;
+    --cat-financas: #E6BF4A; --cat-casa: #F08CB6; --cat-lazer: #F4A15E;
+    --shadow: 0 12px 34px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .4);
+    --shadow-panel: 0 10px 14px -10px rgba(0, 0, 0, .65), 0 4px 6px -4px rgba(0, 0, 0, .35);
+  }
+}
+
+/* M19: paleta timenow quando o filtro global está em Corporativo.
+   Fonte: Design Kit timenow v2.3 (SharePoint): Verde Timenow 500 #00A793 (primária), Verde Dark #006357 (títulos).
+   Pedido do André (09/12, 2ª rodada): só o seletor e os ícones da barra lateral ficam verdes; fundos, títulos, botões e links
+   são da paleta. Tema claro: #00A793 só em ícone (3:1); texto do seletor em #006357 (7:1). Escuro: #33C2AE (derivado). */
+body[data-scope="corporativo"] { --tn: #00A793; --tn-text: #006357; }
+@media (prefers-color-scheme: dark) {
+  body[data-scope="corporativo"] { --tn: #33C2AE; --tn-text: #33C2AE; }
+}
+
+/* Paletas ---------------------------------------------------------------------------------
+   As seis do Lucas (AMOR 1.19.0) e o Preto e branco (AMOR 1.51.0); ajuste do IRON: --muted e alguns --pen, para 4,5:1.
+   O claro vem antes e o escuro depois, com a mesma especificidade: o que o claro define, o escuro também define.
+   O seletor sem :root deixa a amostra das Configurações usar as cores da própria paleta. Conta, categoria e estado são
+   informação e não mudam com a paleta; só o Preto e branco põe conta e categoria em cinza. */
+[data-palette="folhinha"] { --paper: #EEF0EC; --sheet: #FFFFFF; --sheet-2: #F6F7F4; --muted: #626A74; --line: #D6D9D3; --line-2: #E4E6E1; --nav-hover: #F3F4F1; --nav-active: #ECEEEA; --pen: #2340C8; --pen-soft: #E2E7FA; --marker: #F6D924; --hl: rgba(246, 217, 36, .72); --bind: #1C2027; --strip: #1C2027; --strip-ink: #E8EBEE; --strip-muted: #9AA3AD; --strip-focus: #8FA3FF; }
+[data-palette="oceano"] { --paper: #E6EFF1; --sheet: #FFFFFF; --sheet-2: #F2F8F9; --muted: #5F6871; --line: #C9DADF; --line-2: #DCE8EB; --nav-hover: #EDF5F7; --nav-active: #E0EDF0; --pen: #0B6A86; --pen-soft: #DCEFF5; --marker: #FF8A5B; --hl: rgba(255, 138, 91, .45); --bind: #0E2A33; --strip: #0E2A33; --strip-ink: #E4F1F4; --strip-muted: #8FB0B9; --strip-focus: #5CC6E0; }
+[data-palette="floresta"] { --paper: #EAEFE6; --sheet: #FFFFFF; --sheet-2: #F4F7F1; --muted: #5F6871; --line: #D0D8C8; --line-2: #E0E6D9; --nav-hover: #F0F4EC; --nav-active: #E5ECDF; --pen: #2E6A39; --pen-soft: #E0EEDF; --marker: #E9B949; --hl: rgba(233, 185, 73, .55); --bind: #1B2A1F; --strip: #1B2A1F; --strip-ink: #E7EFE6; --strip-muted: #98AB99; --strip-focus: #7FCB8A; }
+[data-palette="lavanda"] { --paper: #EEECF5; --sheet: #FFFFFF; --sheet-2: #F7F6FB; --muted: #5F6871; --line: #D8D3E6; --line-2: #E6E2EF; --nav-hover: #F3F1F8; --nav-active: #E9E5F3; --pen: #6A3FC8; --pen-soft: #ECE5FB; --marker: #F28CC0; --hl: rgba(242, 140, 192, .45); --bind: #221B33; --strip: #221B33; --strip-ink: #EEEAF7; --strip-muted: #A79FBE; --strip-focus: #B59BFF; }
+[data-palette="terracota"] { --paper: #F2EDE4; --sheet: #FFFDF9; --sheet-2: #F9F5EE; --muted: #5F6871; --line: #E0D5C6; --line-2: #EBE3D8; --nav-hover: #F6F0E8; --nav-active: #EEE6DA; --pen: #A04424; --pen-soft: #F8E5DB; --marker: #D97757; --hl: rgba(217, 119, 87, .40); --bind: #2B211C; --strip: #2B211C; --strip-ink: #F3ECE4; --strip-muted: #B3A496; --strip-focus: #F0A07F; }
+[data-palette="grafite"] { --paper: #EBEBEC; --sheet: #FFFFFF; --sheet-2: #F5F5F6; --muted: #5F6871; --line: #D3D3D6; --line-2: #E2E2E4; --nav-hover: #F2F2F3; --nav-active: #E7E7E9; --pen: #1D1D1F; --pen-soft: #E6E6E9; --marker: #2EC4B6; --hl: rgba(46, 196, 182, .40); --bind: #111113; --strip: #111113; --strip-ink: #EEEEEE; --strip-muted: #9A9A9E; --strip-focus: #3DD6C8; }
+[data-palette="pb"] { --paper: #E3E6DE; --sheet: #F3F5F2; --sheet-2: #EBEEE8; --ink: #0B0E0D; --ink-2: #3B403E; --muted: #5C615F; --line: #CBCFC7; --line-2: #D8DCD3; --nav-hover: #EAEDE7; --nav-active: #DDE1D9; --pen: #0B0E0D; --pen-soft: #D8DCD5; --marker: #9A9E9C; --hl: rgba(11, 14, 13, .16); --domingo: #5C615F; --bind: #0B0E0D; --strip: #0B0E0D; --strip-ink: #F3F5F2; --strip-muted: #9A9E9C; --strip-focus: #E8EBEA;
+  --cat-pessoal: #0B0E0D; --cat-faculdade: #565B59; --cat-provas: #232726; --cat-tcc: #707573; --cat-estagio: #3A3F3D; --cat-saude: #646967; --cat-financas: #484D4B; --cat-casa: #171B1A; --cat-lazer: #7A7F7D; }
+@media (prefers-color-scheme: dark) {
+  [data-palette="folhinha"] { --paper: #0F1114; --sheet: #171A1F; --sheet-2: #1C2026; --muted: #8E96A0; --line: #2B3038; --line-2: #22262D; --nav-hover: #1E2228; --nav-active: #252A31; --pen: #8FA3FF; --pen-soft: #20284A; --marker: #E6CB2A; --hl: rgba(230, 203, 42, .32); --bind: #2C323B; --strip: #1C2027; --strip-ink: #E8EBEE; --strip-muted: #9AA3AD; --strip-focus: #8FA3FF; }
+  [data-palette="oceano"] { --paper: #091316; --sheet: #0F1D21; --sheet-2: #132428; --muted: #93A2A8; --line: #22373D; --line-2: #1A2C31; --nav-hover: #16292E; --nav-active: #1D3339; --pen: #5CC6E0; --pen-soft: #11333C; --marker: #FF9A70; --hl: rgba(255, 154, 112, .30); --bind: #22373D; --strip: #0E2A33; --strip-ink: #E4F1F4; --strip-muted: #8FB0B9; --strip-focus: #5CC6E0; }
+  [data-palette="floresta"] { --paper: #0C110D; --sheet: #141B15; --sheet-2: #19221A; --muted: #8E96A0; --line: #29352A; --line-2: #202A21; --nav-hover: #1B251C; --nav-active: #222F23; --pen: #7FCB8A; --pen-soft: #173020; --marker: #E3B54A; --hl: rgba(227, 181, 74, .30); --bind: #29352A; --strip: #1B2A1F; --strip-ink: #E7EFE6; --strip-muted: #98AB99; --strip-focus: #7FCB8A; }
+  [data-palette="lavanda"] { --paper: #100E16; --sheet: #18151E; --sheet-2: #1E1A26; --muted: #8E96A0; --line: #302A3C; --line-2: #262130; --nav-hover: #201C29; --nav-active: #292433; --pen: #B59BFF; --pen-soft: #292045; --marker: #F59BCB; --hl: rgba(245, 155, 203, .30); --bind: #302A3C; --strip: #221B33; --strip-ink: #EEEAF7; --strip-muted: #A79FBE; --strip-focus: #B59BFF; }
+  [data-palette="terracota"] { --paper: #14100D; --sheet: #1D1814; --sheet-2: #231D18; --muted: #8E96A0; --line: #393029; --line-2: #2D251F; --nav-hover: #251E19; --nav-active: #2E2620; --pen: #F0A07F; --pen-soft: #3A2419; --marker: #E08A6A; --hl: rgba(224, 138, 106, .32); --bind: #393029; --strip: #2B211C; --strip-ink: #F3ECE4; --strip-muted: #B3A496; --strip-focus: #F0A07F; }
+  [data-palette="grafite"] { --paper: #0A0A0B; --sheet: #141415; --sheet-2: #1A1A1C; --muted: #8E96A0; --line: #2C2C2F; --line-2: #222225; --nav-hover: #1C1C1E; --nav-active: #252528; --pen: #F2F2F2; --pen-soft: #2A2A2E; --marker: #3DD6C8; --hl: rgba(61, 214, 200, .28); --bind: #2C2C2F; --strip: #111113; --strip-ink: #EEEEEE; --strip-muted: #9A9A9E; --strip-focus: #3DD6C8; }
+  [data-palette="pb"] { --paper: #0B0E0D; --sheet: #131615; --sheet-2: #191C1B; --ink: #E8EBEA; --ink-2: #BABEBC; --muted: #8C908E; --line: #2A2E2C; --line-2: #212423; --nav-hover: #1C201E; --nav-active: #242625; --pen: #E8EBEA; --pen-soft: #262A28; --marker: #9A9E9C; --hl: rgba(232, 235, 234, .22); --domingo: #8C908E; --bind: #2A2E2C; --strip: #131615; --strip-ink: #E8EBEA; --strip-muted: #9A9E9C; --strip-focus: #E8EBEA;
+    --cat-pessoal: #E8EBEA; --cat-faculdade: #A2A6A4; --cat-provas: #D2D5D4; --cat-tcc: #8A8E8C; --cat-estagio: #BDC1BF; --cat-saude: #959997; --cat-financas: #AFB3B1; --cat-casa: #DCDFDE; --cat-lazer: #7F8381; }
+}
+/* Lavanda fica com o azul: o violeta dela se confunde com a conta pmo.dev nos gráficos */
+:root:is([data-palette="oceano"], [data-palette="floresta"], [data-palette="terracota"], [data-palette="grafite"], [data-palette="pb"]) { --pen-fin: var(--pen); --pen-fin-soft: var(--pen-soft); }
+
+/* Onde o amarelo avisa (uso alto, contexto cheio, limite, saúde), ele não segue a paleta. */
+:is(.cc-meter, .lim-meter, .cc-ctx, .cc-ctxwarn, .pill-timer, .buddy-badge, .mem-h-dot, .toast.toast-claude) { --marker: var(--aviso); }
+
+/* Preto e branco: a conta continua identificada pela letra (P, C, D) e pelo nome; erro, certo e "a confirmar" seguem com cor. */
+:root[data-palette="pb"] {
+  --acc-pessoal: var(--ink-2); --acc-timenow: var(--ink-2); --acc-pmodev: var(--ink-2);
+  --acc-pessoal-soft: var(--pen-soft); --acc-timenow-soft: var(--pen-soft); --acc-pmodev-soft: var(--pen-soft);
+  --strip-acc-pessoal: #E8EBEA; --strip-acc-timenow: #E8EBEA; --strip-acc-pmodev: #E8EBEA; --strip-buddy: #E8EBEA;
+}
+:root[data-palette="pb"] body { --tn: var(--ink); --tn-text: var(--ink); --cc-acc: var(--ink); --cc-acc-ink: var(--paper); }
+
+/* Nome da categoria: a cor dela puxada para a tinta, para ler bem em toda paleta. Barras e marcas seguem com a cor cheia. */
+#panel :is(.tk-cat, .hj-cat, .rt-cat) { color: color-mix(in srgb, var(--cat, var(--muted)) 66%, var(--ink)); }
+:root[data-palette="pb"] .tab-destaque { background: var(--ink); }
+:root[data-palette="pb"] .tab-destaque::before { display: none; }
+:root[data-palette="pb"] .sidebar .tabs.tem-destaque .tab[aria-selected="true"], :root[data-palette="pb"] .sidebar .tabs.tem-destaque .tab[aria-selected="true"] .tab-icon { color: var(--paper); }
+:root[data-palette="pb"] .cc-eco { --eco-depois: var(--ink); }
+:root[data-palette="pb"] :is(.ag-week-head span, .ag-wk-day, .rt-day).is-red { color: var(--strip-muted); }
+:root[data-palette="pb"] .ag-wk-day.is-selected { box-shadow: inset 0 -3px 0 var(--strip-muted); }
+
+/* Cantos ----------------------------------------------------------------------------------
+   Todo raio sai daqui. --radius-full é o de etiqueta, botão redondo e chave; bolinha e foto continuam círculo (50%). */
+:root, [data-cantos="arredondado"] { --radius-lg: 16px; --radius: 12px; --radius-md: 10px; --radius-sm: 8px; --radius-xs: 6px; --radius-full: 999px; --radius-pill: 999px; }
+[data-cantos="geometrico"] { --radius-lg: 4px; --radius: 3px; --radius-md: 3px; --radius-sm: 2px; --radius-xs: 2px; --radius-full: 3px; --radius-pill: 5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 0ms; }
+}
+
+/* Base ---------------------------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+body {
+  font: 400 14px/1.45 var(--font-text);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: var(--radius-md); border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+
+/* Tipografia ---------------------------------------------------------------------------- */
+.display { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: .02em; line-height: 1; }
+.num { font-family: var(--font-display); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.mono { font-family: var(--font-mono); }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.is-domingo { color: var(--domingo); }
+.hl { background: linear-gradient(transparent 18%, var(--hl) 18%, var(--hl) 88%, transparent 88%); padding: 0 .2em; margin: 0 -.2em; }
+
+/* Componentes --------------------------------------------------------------------------- */
+.card {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.card-title { font: 700 13px/1.2 var(--font-text); color: var(--ink-2); margin: 0 0 10px; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--sheet); color: var(--pen);
+  font-weight: 600; font-size: 13px; cursor: pointer;
+  transition: background var(--dur) ease, border-color var(--dur) ease;
+}
+.btn:hover { background: var(--pen-soft); border-color: var(--pen); }
+.btn-primary { background: var(--pen); border-color: var(--pen); color: var(--sheet); }
+.btn-primary:hover { background: var(--pen); filter: brightness(1.08); }
+.btn-danger { color: var(--danger); }
+.btn-danger:hover { background: transparent; border-color: var(--danger); }
+.btn-danger.btn-primary { background: var(--danger); border-color: var(--danger); color: var(--sheet); }
+.btn-ghost { border-color: transparent; background: transparent; }
+
+/* M34: presença no compromisso (Agenda, Hoje, Kanban › período). "Fui" = ✓ discreto em --ok; "Não fui" = riscado (M25). */
+.pr-btns { display: inline-flex; gap: 2px; flex: none; }
+.pr-btn { height: 26px; padding: 0 8px; font-size: 12px; color: var(--ink-2); }
+.pr-btn.pr-went.is-on { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
+.pr-btn.pr-skip.is-on { color: var(--pen); border-color: var(--line); }
+.pr-mark { color: var(--ok); font-weight: 700; margin-left: 4px; }
+/* M50 (0.16): "a confirmar" em amarelo (--maybe): botão levemente amarelo, bolinha ao lado do título, cartão com faixa
+   amarela à esquerda e contorno tracejado; passou do início e segue "a confirmar" = bolinha em --danger (conferir). */
+.pr-btn.pr-maybe { color: var(--maybe); background: color-mix(in srgb, var(--maybe-soft) 55%, transparent); }
+.pr-btn.pr-maybe:hover { border-color: var(--maybe); background: var(--maybe-soft); }
+.pr-btn.pr-maybe.is-on { color: var(--maybe); border: 1px dashed var(--maybe); background: var(--maybe-soft); font-weight: 600; }
+.pr-mark.pr-mark-maybe { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--maybe); vertical-align: middle; margin-left: 6px; }
+.pr-mark.pr-mark-maybe.is-due { background: var(--danger); }
+.is-tentative > .ag-day-row, .ag-chip.is-tentative, .ag-wk-ev.is-tentative, .hj-ev.is-tentative, .pd-appt.is-tentative {
+  outline: 1px dashed color-mix(in srgb, var(--maybe) 75%, transparent); outline-offset: -1px;
+  box-shadow: inset 3px 0 0 var(--maybe);
+  background-image: linear-gradient(color-mix(in srgb, var(--maybe-soft) 60%, transparent), color-mix(in srgb, var(--maybe-soft) 60%, transparent));
+}
+.icon-btn {
+  display: inline-grid; place-items: center; width: 32px; height: 32px;
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink-2); cursor: pointer;
+}
+.icon-btn:hover { background: var(--pen-soft); color: var(--pen); }
+.icon-btn svg, .btn svg { width: 18px; height: 18px; }
+
+.field { display: grid; gap: 6px; }
+.field > span { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.input {
+  height: 34px; padding: 0 10px; width: 100%;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--sheet); color: var(--ink); user-select: text;
+}
+.input:focus { outline: none; border-color: var(--pen); box-shadow: 0 0 0 3px var(--pen-soft); }
+.input[readonly] { background: var(--sheet-2); color: var(--ink-2); }
+
+.switch { position: relative; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch .track {
+  width: 36px; height: 20px; border-radius: var(--radius-full); background: var(--line);
+  position: relative; transition: background var(--dur) ease; flex: none;
+}
+.switch .track::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: var(--radius-full);
+  background: var(--sheet); box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform var(--dur) var(--ease);
+}
+.switch input:checked + .track { background: var(--pen); }
+.switch input:checked + .track::after { transform: translateX(16px); }
+.switch input:focus-visible + .track { outline: 2px solid var(--pen); outline-offset: 2px; }
+
+/* Seletor segmentado (ex.: Alta | Média | Baixa) */
+.field > .seg { justify-self: start; }
+.seg { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--sheet-2); }
+.seg-btn {
+  height: 28px; padding: 0 12px; border: 0; border-radius: var(--radius-xs);
+  background: transparent; color: var(--ink-2); font-weight: 600; font-size: 13px; cursor: pointer;
+}
+.seg-btn:hover { color: var(--ink); }
+.seg-btn.is-on { background: var(--sheet); color: var(--pen); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+@media (prefers-color-scheme: dark) { .seg-btn.is-on { background: var(--nav-active); box-shadow: inset 0 0 0 1px var(--line); } } /* no escuro o escolhido é o mais claro, não um buraco */
+
+select.input { padding-right: 6px; }
+input[type="date"].input, input[type="time"].input { font-family: var(--font-mono); font-size: 13px; }
+input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .6; }
+textarea.input { height: auto; padding: 8px 10px; resize: vertical; }
+
+/* Editor de evento (lib/evento-editor.js), usado pela Agenda e pela Rotina */
+.ev-editor { display: grid; gap: 12px; }
+.ev-editor h1 { margin: 0; font-size: 26px; }
+.ev-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.ev-switch-cell { align-self: end; padding-bottom: 7px; }
+.ev-where { margin: -4px 0 0; }
+.ev-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 4px; }
+.ev-foot-left, .ev-foot-right { display: flex; gap: 8px; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px;
+  border-radius: var(--radius-full); font-size: 12px; font-weight: 600;
+  background: var(--sheet-2); color: var(--ink-2); border: 1px solid var(--line-2);
+}
+.chip::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--chip-color, var(--muted)); }
+
+.empty {
+  display: grid; place-items: center; text-align: center; gap: 6px;
+  padding: 28px 16px; color: var(--muted);
+  border: 1px dashed var(--line); border-radius: var(--radius);
+}
+.empty strong { color: var(--ink-2); font-weight: 600; }
+
+/* M39: Configurações › Animações › Reduzidas: para tudo no IRON (mesmo efeito do "reduzir movimento" do Windows). */
+body[data-motion="reduce"] *, body[data-motion="reduce"] *::before, body[data-motion="reduce"] *::after {
+  animation: none !important; transition: none !important; scroll-behavior: auto !important;
+}
+body[data-motion="reduce"] .cc-limits.is-busy { opacity: .7; } /* sem o pulso, a barra de limites ainda mostra que está consultando */
+
+/* Cantos geométricos nas abas: o CSS de cada aba traz o raio em px, e aqui ele cede ao dos tokens. O id no :is() vence qualquer regra
+   de aba sem !important. Raio novo de 5 px ou mais numa aba: use os tokens (--radius-…) ou ponha o seletor aqui; o teste cobra. */
+:root[data-cantos="geometrico"] :is(#panel, body) :is(
+  .ag-mp-voce, .ag-day-row, .ag-cf-ev, .rt-row, .gr-corner .ag-zoom .icon-btn,
+  .ag-tag, .ag-root-icon, .ag-tokbar, .ag-link, .ag-pick-item, .av-row, .av-kind, .av-chip, .av-fila-lock, .ag-bell-n, .ag-grp, .ag-tchip.ag-solo,
+  .cc-copiar, .cc-viva-head, .cc-descer,
+  .cc-mdl-btn, .cc-mdl-pop, .cc-mdl-item,
+  .cc-project-menu, .cc-limits, .cc-bubble-img, .cc-md code, .cc-md pre.md-code, .cc-tool-head, .cc-pre, .cc-card, .cc-q-opt, .cc-error, .cc-hist-row, .cc-hist-item, .cc-hist-subs, .cc-sub-user, .cc-composer-box, .cc-image-btn, .cc-attach-item img, .cc-send, .cc-stop, .cc-teclas kbd, .cc-ctxwarn, .cc-attach-file, .cc-file-chip, .cc-file-mode, .cc-acc-tag, .cc-login, .cc-slash, .cc-slash-row, .cc-slash-kind, .cc-day.is-card, .cc-day-x, .cc-day-card, .cc-day-count, .cc-day-item, .cc-day-tag, .cc-day-late, .cc-day-late-n, .cc-rec-todas, .cc-rec-item,
+  .fin-stack, .fin-tile, .fin-cl .tr, .fin-cl .tr > i, .fin-next, .fin-pay, .fin-goal, .fin-goal > i, .fin-goal > u, .inv-linha, .inv-chip, .inv .card, .inv-tag, .inv-gr, .inv-exp, .inv-cab > .cab-icones .info-btn, .inv .inv-camada > .card, .inv-per, .inv-vendas .inv-linha, .inv-vendas .inv-fora > summary, .inv-faixa, .inv-l, .inv-l .inv-tr, .inv-de .inv-tr, .rz-barra, .rz-barra > i,
+  .cx-alto, .cx-face, .cx-logo, .cx-pilula, .cx-adicionar, .cx-detalhe, .cx-quad, .cx-acoes .btn, .cx-total, .cx-status, .cx-aba,
+  .cb-quem,
+  .cl-botao, .cl-painel, .cl-lados, .cl-lados button, .cl-atalho, .cl-acao, .cl-linha, .cl-marca, .cl-caixa, .cl-so, .ct .me-destaque,
+  .pg-barra, .pg-aba, .pg-cartao, .pg-moldura, .pg-novo, .pg-ja, .pg-item, .pg-balanco, .pg-corpo, .pg-corpo > p, .pg-some,
+  .es-cartao, .es-painel, .es-linha, .es-liquido,
+  .fin-volta.fin-volta, .at-mini, .pz-classe,
+  .fx-campo, .fx-carta, .fx-dec, .fx-chip, .fx-bal-l, .fx-bal-b, .fx-bal-b i, .fx-ac,
+  .fx-plc, .fx-rio-r, .fx-esp-c button, .fx-comp-l, .fx-mp, :is(.fx-mat-v, .fx-mat-0),
+  .ff-botao, .ff-dica, .ff-painel, .ff-detalhe > summary,
+  .gf-dica, .gf-chave, .gf-vazio, .gf-cartao, .bk-logo.is-grande,
+  .ins-linha, .ins-num, .ins-barra, .ins-barra i,
+  .ly, .ly-versao, .ly-lado, .ly-card, .ly-atual, .ly-mini, .ly-bloco,
+  .mp-dica,
+  :is(.fq-movimentos, .ct-lanc) .fq-pilula, .fq-seta,
+  .fin-hint, .fin-menu, .fin-menu button, .fin-tip, .mm-in, .fin-periodo-nome, .fin-submenu, .ln-cartao-b, .ln-chip, .ln-faixa, .ln-linha, .ln-menu, .ln-op, .ln-bt, .ln-ver-op, .ln-grupo-b, .ln-trilho, .ln-trilho i, .ln-agir .btn, .ln-logo > .ico, .ln-linha > .ln-cls.is-rever, .ln-dup, .ln-falta, .me-escolha-lista, .me-acerto .me-linha, .fin-aviso, .fin-teste, .me-banco,
+  .fin-quadro, .fq-cab > .cab-icones .info-btn, .fq-etiqueta, .fq-barra, .inv-camada > .fin-quadro, .vg-linha, .vg-peso, .vg-peso i,
+  .hj-ev, .hj-badge,
+  .id-filter,
+  .mem-index, .mem-health-score, .mem-h-row, .mem-h-row > summary:hover, .mem-h-row > summary:focus-visible, .mem-h-item,
+  .rt-item,
+  .tk-etapa, .tk-doca, .tk-doca-alvo, .tk-card, .tk-next, .tk-chip, .pd-count, .pd-row, .tk-done-row, .tk-col-plus, .tk-d-head, .tk-d-title, .tk-d-sec, .tk-d-card, .tk-link-pill, .tk-d-sub, .tk-d-sub-title, .tk-d-logform, .tk-tl-type, .tk-ref, .lk-box, .lk-item, .tk-d-subdate, .tk-d-subchip, .tk-d-box, .tk-d-menu, .tk-d-menu-item,
+  .masc-item, .pill-buddy.masc-palco
+) { border-radius: var(--radius-sm); }
+:root[data-cantos="geometrico"] :is(#panel, body) .pg-item.is-vao::before, :root[data-cantos="geometrico"] :is(#panel, body) :is(.fx-pilha.is-duas, .fx-pilha.is-tres)::before, :root[data-cantos="geometrico"] :is(#panel, body) .fx-pilha.is-tres::after { border-radius: var(--radius-sm); }
+/* cantos escolhidos um a um: só os que já eram redondos mudam */
+:root[data-cantos="geometrico"] :is(#panel, body) .lj-celular { border-radius: var(--radius-lg); }
+:root[data-cantos="geometrico"] :is(#panel, body) .cc-bubble { border-radius: var(--radius-sm); }
+:root[data-cantos="geometrico"] :is(#panel, body) :is(.cx-alto > button) { border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+:root[data-cantos="geometrico"] :is(#panel, body) :is(.cx-alto > button:last-child) { border-radius: var(--radius-sm); }
+:root[data-cantos="geometrico"] :is(#panel, body) :is(.ln-bloco > .ln-rodape, .ln-det) { border-radius: 0 0 var(--radius-sm) var(--radius-sm); }

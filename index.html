@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR" data-palette="preto" data-cantos="arredondado">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#08090B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="IRON">
+  <title>IRON</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="r/theme.css">
+  <link rel="stylesheet" href="r/shell.css">
+  <link rel="stylesheet" href="r/fluido.css">
+  <link rel="stylesheet" href="casca.css">
+  <script type="module" src="casca.js"></script>
+</head>
+<body class="is-open is-celular">
+  <section id="panel" class="panel">
+    <header class="cel-topo">
+      <button class="cel-hoje" id="dia" type="button" aria-label="Ir para Hoje"></button>
+      <button class="cel-troca" id="troca" type="button" aria-label="Troca com o computador"><i aria-hidden="true"></i><span id="troca-texto"></span></button>
+    </header>
+    <main class="panel-body" id="panel-body"></main>
+    <nav class="cel-barra" id="barra" role="tablist" aria-label="Abas"></nav>
+    <div id="mais" hidden></div>
+    <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+    <div class="confirm-layer" id="confirm-layer" hidden></div>
+  </section>
+</body>
+</html>

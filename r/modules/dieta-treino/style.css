@@ -1,0 +1,128 @@
+/* 0.29.1 · Aba Dieta e treino: organização da aba do AMOR, com os tokens do IRON. Responde à largura da aba. */
+.module-dieta-treino { container: dt / inline-size; }
+.dt-root { display: grid; gap: 12px; align-content: start; }
+.dt-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.dt-head h1 { margin: 0 0 2px; font-size: 34px; }
+.dt-head-ctl { display: flex; align-items: center; gap: 8px; }
+.dt-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.dt-blocos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 14px; }
+.dt-blocos .btn { margin-left: auto; }
+.dt-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.dt-check input { accent-color: var(--pen); margin: 0; }
+
+.dt-card { display: grid; gap: 10px; align-content: start; padding: 14px 16px; min-width: 0; }
+.dt-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
+.dt-card-head .card-title { margin: 0; }
+.dt-card.is-today { border-color: var(--pen); box-shadow: inset 3px 0 0 var(--marker); }
+.dt-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dt-obs { margin: 0; font-size: 13px; color: var(--ink-2); white-space: pre-line; overflow-wrap: anywhere; }
+.dt-erro { margin: 0; font-size: 12px; color: var(--danger); }
+.dt-vazio { display: grid; gap: 8px; justify-items: center; }
+.dt-vazio .dt-actions { justify-content: center; margin-top: 4px; }
+
+.dt-today { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@container dt (min-width: 760px) { .dt-today:not(.is-uma) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.dt-descanso { margin: 0; }
+
+/* dia de treino */
+.dt-dia-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dt-dia-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dt-dia-head > div { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.dt-letra { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: var(--radius-sm); background: var(--bind); color: var(--marker); font-size: 22px; }
+.dt-dia-nome { font-size: 15px; }
+.dt-ex { margin: 0; padding: 0; list-style: none; display: grid; counter-reset: ex; }
+.dt-ex li { counter-increment: ex; display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 6px; padding: 6px 4px; border-top: 1px solid var(--line-2); }
+.dt-ex li:first-child { border-top: 0; }
+.dt-ex li::before { content: counter(ex); grid-column: 1; grid-row: 1 / span 2; color: var(--muted); font: 600 12px/1.5 var(--font-mono); text-align: right; }
+
+.dt-ex li.is-editar .dt-acoes { grid-column: 2; justify-self: end; margin-top: 4px; }
+.dt-ex li.is-form { grid-template-columns: minmax(0, 1fr); }
+.dt-ex li.is-form::before { content: none; }
+.dt-ex-nome { grid-column: 2; font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
+.dt-ex-det { grid-column: 2; font-size: 12.5px; color: var(--ink-2); }
+
+/* refeições em linha do tempo */
+.dt-meals { margin: 0; padding: 0; list-style: none; display: grid; }
+.dt-meal { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 6px 8px 0; border-top: 1px solid var(--line-2); }
+.dt-meal:first-child { border-top: 0; }
+.dt-meal.is-form { grid-template-columns: minmax(0, 1fr); }
+.dt-meal-hora { font-size: 12.5px; color: var(--ink-2); text-align: right; }
+.dt-meal-main { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.dt-meal-nome { font-weight: 600; font-size: 13.5px; }
+.dt-meal-oque { font-size: 12.5px; color: var(--ink-2); }
+.dt-meal-hoje { font-size: 12.5px; font-weight: 600; color: var(--pen); }
+.dt-meal-kcal { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dt-meal .dt-acoes { align-self: center; }
+.dt-meal-tag, .dt-novo { margin-left: 6px; padding: 1px 7px; border-radius: var(--radius-full); vertical-align: 1px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.dt-meal-tag { background: var(--hl); color: var(--ink); }
+.dt-meal-tag.is-sit { background: var(--sheet-2); color: var(--ink-2); }
+.dt-novo { background: var(--pen-soft); color: var(--pen); }
+.dt-meal.is-now, .dt-meal.is-next { background: var(--nav-hover); border-radius: var(--radius-sm); }
+.dt-meal.is-now::before { content: ''; position: absolute; left: -2px; top: 8px; bottom: 8px; width: 4px; border-radius: 4px; background: var(--marker); }
+/* passou: fica mais discreta sem perder o contraste */
+.dt-meal.is-past :is(.dt-meal-txt, .dt-meal-oque, .dt-meal-hora, .dt-meal-hoje) { color: var(--muted); }
+.dt-meal.is-skip :is(.dt-meal-txt, .dt-meal-oque, .dt-meal-kcal) { text-decoration: line-through; }
+.dt-ajuste { margin: -4px 0 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.dt-ajuste strong { color: var(--pen); }
+
+/* ações da linha: uma pílula */
+.dt-acoes { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-full); background: var(--sheet); overflow: hidden; }
+.dt-acao { width: 28px; height: 26px; border: 0; background: transparent; color: var(--ink-2); font: 600 13px/1 var(--font-text); cursor: pointer; }
+.dt-acao:hover:not(:disabled) { background: var(--pen-soft); color: var(--pen); }
+.dt-acao:disabled { opacity: .3; cursor: default; }
+.dt-acao:focus-visible { outline: 2px solid var(--pen); outline-offset: -2px; }
+
+.dt-form { display: grid; gap: 10px; min-width: 0; }
+.dt-row { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dt-row:has(.is-curto) { grid-template-columns: 120px minmax(0, 1fr); }
+.dt-row.is-tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dt-row.is-janta { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.dt-form .input { min-width: 0; width: 100%; }
+
+/* meta em números */
+.dt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.dt-tile { display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--sheet); }
+.dt-tile-label { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.dt-tile-num { font-size: 24px; color: var(--ink); }
+
+/* semana do treino */
+.dt-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.dt-week-day { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--sheet); color: var(--ink); cursor: pointer; }
+.dt-week-day:hover { border-color: var(--pen); }
+.dt-week-day:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+.dt-week-day.is-today { border-color: var(--pen); box-shadow: inset 0 -3px 0 var(--marker); }
+.dt-week-day.is-rest { color: var(--muted); background: var(--sheet-2); }
+.dt-week-wd { font: 700 11px/1 var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.dt-week-l { font-size: 22px; }
+.dt-week-n { max-width: 100%; font-size: 11px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-days { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); align-items: start; }
+.dt-days .dt-card { scroll-margin-top: 12px; }
+
+/* jantas */
+.dt-jantas { display: grid; }
+.dt-janta { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; padding: 7px 6px; border-top: 1px solid var(--line-2); align-items: baseline; font-size: 13.5px; }
+.dt-janta:first-child { border-top: 0; }
+.dt-janta-dia { font: 700 12px/1.4 var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.dt-janta.is-today { background: var(--nav-hover); border-radius: var(--radius-sm); box-shadow: inset 3px 0 0 var(--marker); }
+
+/* chat da dieta */
+.dt-chat-list { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; overscroll-behavior: contain; }
+@container dt (min-width: 760px) {
+  .dt-today:not(.is-uma) .dt-chat { align-self: stretch; display: flex; flex-direction: column; }
+  .dt-today:not(.is-uma) .dt-chat-list { flex: 1 1 0; min-height: 200px; max-height: none; }
+}
+.dt-msg { align-self: flex-start; max-width: 88%; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; }
+.dt-msg.is-eu { align-self: flex-end; padding: 7px 12px; border-radius: 14px 14px 4px 14px; background: var(--pen-soft); }
+.dt-chat-vazio { margin: 0; font-size: 13.5px; }
+.dt-chat-ideias { display: flex; flex-wrap: wrap; gap: 6px; }
+.dt-chat-ideia { height: auto; min-height: 30px; padding: 5px 11px; font-size: 12.5px; text-align: left; }
+.dt-proposta { display: grid; gap: 8px; }
+.dt-proposta .dt-msg { justify-self: start; }
+.dt-proposta .dt-msg.is-eu { justify-self: end; }
+.dt-chat-box { display: flex; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--sheet); }
+.dt-chat-box:focus-within { border-color: var(--pen); box-shadow: 0 0 0 3px var(--pen-soft); }
+.dt-chat-input { flex: 1; min-width: 0; min-height: 32px; max-height: 130px; padding: 6px 0; resize: none; field-sizing: content; border: 0; outline: none; background: transparent; color: var(--ink); font: inherit; line-height: 1.45; }
+.dt-chat-input::placeholder { color: var(--muted); }
+.dt-chat-send { flex: none; width: 32px; padding: 0; justify-content: center; border-radius: var(--radius-md); }
+.dt-chat-send svg { width: 16px; height: 16px; }
+.dt-chat-send:disabled { opacity: .45; cursor: default; }

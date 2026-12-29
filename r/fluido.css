@@ -1,0 +1,59 @@
+/* 0.29 · Movimento do IRON (lib/fluido.js). Ideia e base: AMOR 1.45.0, do Lucas.
+   Só MOVIMENTO: cores, cantos e sombras ficam em theme.css e shell.css. Nada anima parado.
+   "Animações: Reduzidas" para tudo pela regra de theme.css; o "reduzir movimento" do Windows, pelo fim deste arquivo. */
+:root {
+  --fl-curva: cubic-bezier(.16, 1, .3, 1);
+  --fl-aperto: cubic-bezier(.3, 0, .2, 1);
+  --fl-rapido: 140ms; --fl-medio: 260ms; --fl-lento: 420ms;
+}
+
+/* Aperto: o botão cede um pouco e volta */
+:is(.btn, .icon-btn, .seg-btn, .toast-action, .ag-tchip) {
+  transition: scale var(--fl-rapido) var(--fl-aperto), background var(--fl-medio) ease, color var(--fl-medio) ease, border-color var(--fl-medio) ease, box-shadow var(--fl-medio) ease;
+}
+:is(.btn, .icon-btn, .seg-btn, .toast-action, .ag-tchip):active:not(:disabled) { scale: .95; }
+.input { transition: border-color var(--fl-medio) ease, box-shadow var(--fl-medio) ease, background var(--fl-medio) ease; }
+
+/* Barra lateral: o destaque desliza até a aba escolhida */
+.tabs { position: relative; }
+.tab-destaque {
+  position: absolute; left: 0; top: 0; width: 100%; height: 38px; z-index: 0; border-radius: var(--radius-md); pointer-events: none;
+  background: var(--nav-active);
+  transition: translate var(--fl-lento) var(--fl-curva), opacity var(--fl-medio) ease, height var(--fl-medio) var(--fl-curva);
+}
+.tab-destaque::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 4px; border-radius: 0 4px 4px 0; background: var(--marker); }
+.tab-destaque.is-off { opacity: 0; }
+.tab-destaque.sem-anim { transition: none; }
+.tabs.tem-destaque .tab { z-index: 1; }
+body .tabs.tem-destaque .tab[aria-selected="true"] { background: transparent; box-shadow: none; }
+.tabs.tem-destaque .tab[aria-selected="true"]:not(#tab-agentes)::before { display: none; } /* na Torre, o ::before é o fio que a liga à Claude */
+.tabs.tem-destaque #tab-agentes[aria-selected="true"]::before { background: none; } /* sem isto, o fio herdava o amarelo da aba ativa */
+body.is-rail .tabs.tem-destaque #tab-agentes[aria-selected="true"]::before, .tabs.tem-destaque #tab-claude[hidden] + #tab-agentes[aria-selected="true"]::before { display: none; }
+.tab .tab-icon { transition: scale var(--fl-medio) var(--fl-curva); }
+.tab:hover .tab-icon { scale: 1.06; }
+
+/* Entrada de aba */
+.fl-entra .fl-subindo { animation: fl-sobe 520ms var(--fl-curva) both; animation-delay: calc(var(--fl-i, 0) * 38ms + 40ms - var(--fl-passou, 0ms)); }
+@keyframes fl-sobe { from { opacity: 0; translate: 0 14px; } }
+
+/* Conclusão: o círculo enche, o título é riscado e o item sai */
+.fl-feito { animation: fl-sai 220ms var(--fl-aperto) 140ms both; pointer-events: none; }
+.fl-feito :is(.tk-title, .hj-task-title, .id-check span) { text-decoration: line-through 1.5px; animation: fl-risca 200ms var(--fl-curva) both; }
+.fl-feito :is(.tk-check, .hj-check) { background: var(--ok); border-color: var(--ok); animation: fl-estala 260ms var(--fl-curva) both; }
+@keyframes fl-risca { from { text-decoration-color: transparent; } }
+@keyframes fl-estala { 0% { scale: .7; } 60% { scale: 1.18; } 100% { scale: 1; } }
+@keyframes fl-sai { to { opacity: 0; translate: 10px 0; } }
+
+/* Tema e Preto e branco: as cores novas entram num círculo a partir do botão (revelar, em lib/fluido.js) */
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* Confirmação e avisos */
+.confirm { animation: fl-abre 320ms var(--fl-curva) both; }
+@keyframes fl-abre { from { opacity: 0; translate: 0 10px; scale: .96; } }
+.toast.is-leaving { translate: 0 8px; transition: opacity var(--fl-medio) ease, translate var(--fl-medio) var(--fl-aperto); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fl-entra .fl-subindo, .fl-feito, .fl-feito *, .confirm { animation: none !important; }
+  .tab-destaque, .tab .tab-icon, .toast.is-leaving, :is(.btn, .icon-btn, .seg-btn, .toast-action, .ag-tchip) { transition: none; }
+}

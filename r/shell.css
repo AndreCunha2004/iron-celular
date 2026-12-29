@@ -1,0 +1,1195 @@
+/* Pílula, painel, abas, avisos e confirmações. Geometria casada com src/main/window.js. */
+
+/* Pílula: tamanho-base P/M/G (M82; Média = 600 x 56), sempre com o fundo da faixa da folhinha ---------------------- */
+/* Posição vem do main (layout): --pill-dx desloca a pílula do centro da janela quando ela está perto
+   da borda da tela; .is-up = pílula na metade de baixo da tela, painel abre para cima. */
+/* M82: tamanho-base em Configurações (P 480 x 48 · M 600 x 56 · G 720 x 64) e crescimento pela demanda (estilo Dynamic
+   Island): .is-leve = mais larga (Claude trabalhando); .is-cheia = mais larga e mais alta (permissão, Claude chamando,
+   troca de conversa, compromisso perto). Medidas vêm do main (layout.pill) em --pill-w/--pill-h/--pill-left. */
+.pill {
+  position: absolute; top: 0; left: var(--pill-left, calc(50% + var(--pill-dx, -300px)));
+  width: var(--pill-w, 600px); height: var(--pill-h, 56px);
+  display: flex; align-items: center; gap: 14px;
+  padding: 0 8px 0 12px;
+  border-radius: min(calc(var(--pill-base-h, 56px) / 2 + 4px), var(--radius-pill));
+  transition: width var(--pill-dur) var(--pill-ease), height var(--pill-dur) var(--pill-ease), left var(--pill-dur) var(--pill-ease), border-radius var(--pill-dur) var(--pill-ease), padding var(--pill-dur) var(--pill-ease);
+  background: var(--strip); color: var(--strip-ink);
+  box-shadow: inset 0 0 0 1px var(--strip-line), var(--shadow-pill);
+  cursor: pointer;
+  touch-action: none;
+}
+:root { --pill-dur: calc(var(--dur) * 1.6); --pill-ease: cubic-bezier(.34, 1.36, .64, 1); } /* um leve "quique", como a ilha */
+body.is-up .pill { top: auto; bottom: 16px; }
+body.is-dragging .pill { transition: none; }
+/* Pequena e Grande: letras, campo e mascote acompanham a altura */
+body[data-pill-size="p"] .pill { gap: 10px; }
+body[data-pill-size="p"] .pill-info { flex-basis: 210px; }
+body[data-pill-size="p"] .pill-line1 { font-size: 12.5px; }
+body[data-pill-size="p"] .pill-line2 { font-size: 11.5px; }
+body[data-pill-size="p"] .pill-ask-input { height: 34px; padding: 0 12px; font-size: 12.5px; }
+body[data-pill-size="p"] .pill-buddy { width: 34px; height: 34px; }
+body[data-pill-size="g"] .pill { gap: 16px; padding-left: 14px; }
+body[data-pill-size="g"] .pill-line1 { font-size: 15px; }
+body[data-pill-size="g"] .pill-line2 { font-size: 13px; }
+body[data-pill-size="g"] .pill-ask-input { height: 46px; border-radius: var(--radius-full); font-size: 14px; }
+/* Cheia: o detalhe ganha até duas linhas e a informação ganha espaço da caixa de pergunta */
+.pill.is-cheia .pill-info { flex: 1 1 auto; gap: 3px; }
+.pill.is-cheia .pill-ask { flex: 0 1 200px; }
+.pill.is-cheia .pill-line2 { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; }
+body.is-dragging .pill { cursor: grabbing; }
+
+/* Alfinete: fixa o IRON por cima de todas as janelas */
+.pill-pin {
+  flex: none; display: grid; place-items: center;
+  width: 36px; height: 36px; margin-left: -6px; padding: 0;
+  border: 0; border-radius: var(--radius-full);
+  background: transparent; color: var(--strip-muted);
+  cursor: pointer;
+  transition: background var(--dur) ease, color var(--dur) ease;
+}
+.pill-pin svg { width: 18px; height: 18px; transform: rotate(35deg); transition: transform var(--dur) var(--ease); }
+.pill-pin:hover { background: var(--strip-hover); color: var(--strip-ink); }
+.pill-pin:focus-visible { outline: 2px solid var(--strip-focus); outline-offset: 1px; }
+.pill-pin[aria-pressed="true"] { color: var(--marker); }
+.pill-pin[aria-pressed="true"] svg { transform: none; fill: currentColor; }
+
+/* Bonequinho do Claude (1.4.0): mostra o que a sessão da aba Claude está fazendo (hooks do Claude Code).
+   off = sem sessão · idle = parado · working = trabalhando (anda) · waiting/permission = esperando o André.
+   .is-calling = esperando e o André ainda não viu: pula, e a pílula troca o texto pelo aviso. */
+.pill-buddy {
+  position: relative; flex: none;
+  display: grid; place-items: center;
+  width: 40px; height: 40px; padding: 0; margin-right: -4px;
+  border: 0; border-radius: var(--radius-full); background: transparent;
+  cursor: pointer;
+  --buddy: var(--masc); --buddy-eye: #1C2027; /* o mesmo tom do boneco do chat (mascote.css) */
+  --selo: var(--strip-acc-pessoal);
+}
+body[data-account="timenow"] .pill-buddy { --selo: var(--strip-acc-timenow); }
+body[data-account="pmodev"] .pill-buddy { --selo: var(--strip-acc-pmodev); }
+.pill-buddy:hover { background: var(--strip-hover); }
+.pill-buddy:focus-visible { outline: 2px solid var(--strip-focus); outline-offset: 1px; }
+.pill-buddy svg { width: 28px; height: 21px; overflow: visible; }
+.buddy-badge {
+  position: absolute; top: 1px; right: 0;
+  display: none; place-items: center;
+  width: 15px; height: 15px; border-radius: 50%;
+  background: var(--marker); color: #15181C;
+  font: 800 11px/1 var(--font-text);
+}
+.pill-buddy.is-calling svg { animation: buddy-hop .9s ease-in-out 1; } /* 0.26.0 · M86: um pulo e um anel; depois, só o selo */
+.pill-buddy.is-calling::after {
+  content: ''; position: absolute; inset: 3px; border-radius: 50%;
+  border: 2px solid var(--buddy); opacity: 0;
+  animation: buddy-ring 1.8s ease-out 1;
+}
+/* M44: selo da pílula diz o motivo: ! permissão · ✓ terminou · × erro · z limite (texto vem do shell.js) */
+.pill-buddy.is-calling .buddy-badge, .pill-buddy[data-bstate="error"] .buddy-badge { display: grid; }
+.pill-buddy[data-bstate="waiting"] .buddy-badge { background: var(--selo); }
+.pill-buddy[data-bstate="error"] .buddy-badge { background: #D93036; color: #FFFFFF; }
+.pill-buddy[data-bstate="error"][data-mode="limit"] .buddy-badge { background: var(--marker); color: #15181C; }
+
+/* M44 · Mascote do Claude (pílula e conta da barra lateral). Mesmo desenho, mesmos estados:
+   data-bstate = off | idle | working | waiting | permission | error · data-mode = thinking | tool | text | limit.
+   Cada estado tem uma pose PARADA (olhos, pontinhos, faísca, ×) e o movimento por cima; com Reduzidas,
+   "reduzir movimento" do Windows ou Mascote parado, fica só a pose. */
+.buddy-skin { fill: var(--buddy); }
+.buddy-eye { fill: var(--buddy-eye); transform-box: fill-box; transform-origin: center; }
+.buddy-xeyes { fill: var(--buddy-eye); display: none; }
+.buddy-body, .buddy-legs, .buddy-arm, .buddy-eyes { transform-box: fill-box; }
+.buddy-dots, .buddy-spark { display: none; }
+.buddy-dots rect { fill: var(--buddy); transform-box: fill-box; transform-origin: center; }
+.buddy-spark { fill: currentColor; transform-box: fill-box; transform-origin: center; }
+/* 0.26.0 · M86: nada em laço. Cada estado é uma pose; o movimento só marca a mudança. */
+/* pensando: olha para cima, com três pontinhos */
+[data-bstate="working"][data-mode="thinking"] .buddy-dots { display: inline; }
+[data-bstate="working"][data-mode="thinking"] .buddy-eyes { transform: translateY(-1px); }
+/* usando ferramenta (e trabalhando sem detalhe): faísca de ferramenta */
+:is([data-bstate="working"][data-mode="tool"], [data-bstate="working"]:not([data-mode])) .buddy-spark { display: inline; }
+/* escrevendo: olha para baixo */
+[data-bstate="working"][data-mode="text"] .buddy-eyes { transform: translateY(1px); }
+/* erro: olhos em ×, treme uma vez · limite: olhos fechados */
+[data-bstate="error"] .buddy-eyes { display: none; }
+[data-bstate="error"]:not([data-mode="limit"]) .buddy-xeyes { display: inline; }
+[data-bstate="error"]:not([data-mode="limit"]) svg { animation: buddy-shake .5s ease-in-out 2; }
+[data-bstate="error"][data-mode="limit"] .buddy-eyes { display: inline; }
+[data-bstate="error"][data-mode="limit"] .buddy-eye { transform: scaleY(.25); }
+/* trocando de conta: pulo com giro (pílula e barra lateral) */
+.pill-buddy.is-switch svg { animation: pil-lado 1s ease-in-out 1; }
+#btn-account.is-hop .acc-buddy { animation: buddy-passo .52s ease-in-out 1; }
+
+@keyframes buddy-hop { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-5px); } 55% { transform: translateY(0); } 70% { transform: translateY(-2px); } }
+@keyframes buddy-ring { 0% { transform: scale(.7); opacity: .8; } 100% { transform: scale(1.25); opacity: 0; } }
+@keyframes buddy-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-2px); } 40%, 80% { transform: translateX(2px); } }
+@keyframes buddy-passo { 0%, 100% { transform: none; } 25% { transform: translateX(-2px); } 65% { transform: translateX(2px); } }
+@keyframes buddy-aceno { 0%, 100% { transform: none; } 25%, 75% { transform: translateY(-2px); } 50% { transform: translateY(-1px); } }
+@keyframes buddy-festa { 0%, 100% { transform: none; } 20% { transform: translateY(1px) scale(1.1, .9); } 50% { transform: translateY(-5px) scale(.95, 1.05); } 80% { transform: scale(1.08, .92); } }
+@media (prefers-reduced-motion: reduce) {
+  .pill-buddy *, .pill-buddy svg, .pill-buddy::after { animation: none !important; }
+}
+/* M44: Configurações › Aparência › Mascote › Parado: só o mascote fica sem movimento (as poses continuam). */
+body[data-buddy-motion="off"] :is(.pill-buddy, #btn-account) :is(svg, svg *),
+body[data-buddy-motion="off"] .pill-buddy::after { animation: none !important; }
+.pill-info.is-buddy .pill-line1 { color: var(--strip-buddy); }
+
+.pill-info { flex: 0 1 280px; min-width: 0; display: grid; gap: 1px; }
+.pill-late { color: var(--strip-late); font-weight: 600; }
+.pill-line1, .pill-line2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill-line1 { font-weight: 600; font-size: 13.5px; }
+.pill-line2 { font-size: 12px; color: var(--strip-muted); }
+.pill-line2 b { color: var(--strip-ink); font-weight: 600; }
+/* M67: dois itens 📌, cada um com reticências; lado a lado, e um embaixo do outro na pílula alta. */
+body .pill .pill-info .pill-line2.is-pins { display: flex; gap: 12px; white-space: nowrap; }
+body .pill.is-cheia .pill-info .pill-line2.is-pins { flex-direction: column; gap: 0; }
+.pill-pinned { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body .pill.is-cheia .pill-pinned { flex: none; }
+
+.pill-ask { flex: 1; min-width: 0; margin: 0; }
+.pill-ask-input {
+  width: 100%; height: 40px; padding: 0 16px;
+  border: 1px solid var(--strip-field-line); border-radius: var(--radius-full);
+  background: var(--strip-field); color: var(--strip-ink);
+  user-select: text; cursor: text;
+  transition: background var(--dur) ease, border-color var(--dur) ease;
+}
+.pill-ask-input::placeholder { color: var(--strip-placeholder); }
+.pill-ask-input:hover { background: var(--strip-hover); }
+.pill-ask-input:focus { outline: none; background: var(--strip-field-focus); border-color: var(--strip-focus); }
+
+/* 0.18.0 · M62: pedido de permissão na pílula. A caixa de pergunta dá lugar a Aprovar / Negar; o resumo ocupa a info. */
+.pill.is-perm .pill-ask { display: none; }
+.pill.is-perm .pill-info { flex: 1 1 auto; }
+/* 0.21: o pedido usa até duas linhas (também com gestos ligados); se não couber, aparece o sinal "cortado" (0.21.2). */
+body .pill.is-perm .pill-info .pill-line2 { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; overflow-wrap: anywhere; }
+.pill-perm-btn[hidden], .pill-perm-sinal[hidden] { display: none; }
+.pill-perm-sinal { align-self: center; padding: 4px 6px; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; opacity: .75; font: 500 11px/1 var(--font-text); white-space: nowrap; cursor: pointer; }
+.pill-perm-sinal:is(:hover, :focus-visible) { opacity: 1; text-decoration: underline; }
+.pill-perm { display: flex; gap: 6px; flex: none; }
+.pill-perm[hidden] { display: none; }
+.pill-perm-btn {
+  height: 34px; padding: 0 14px; border-radius: var(--radius-full); cursor: pointer;
+  font: 600 13px/1 var(--font-text);
+  border: 1px solid var(--strip-field-line); background: var(--strip-field); color: var(--strip-ink);
+  transition: background var(--dur) ease, filter var(--dur) ease;
+}
+.pill-perm-btn:hover { background: var(--strip-hover); }
+.pill-perm-btn.is-ok { background: var(--strip-focus); border-color: var(--strip-focus); color: var(--strip); }
+.pill-perm-btn.is-ok:hover { filter: brightness(1.08); }
+.pill-perm-btn:focus-visible { outline: 2px solid var(--strip-focus); outline-offset: 2px; }
+.pill-perm-btn:disabled { opacity: .5; cursor: progress; }
+
+/* Painel: tamanho vem do main (config panelSize: normal 780 x 640, grande 1040 x 800, máximo), abre em 180 ms */
+.panel {
+  position: absolute; top: 64px; left: 50%;
+  width: var(--panel-w, 780px); height: var(--panel-h, 640px); margin-left: calc(var(--panel-w, 780px) / -2);
+  display: grid;
+  grid-template-columns: 176px 1fr;
+  grid-template-rows: 34px minmax(0, 1fr);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transform: translateY(-8px) scale(.985); transform-origin: top center;
+  transition: opacity var(--dur) ease, transform var(--dur) var(--ease), visibility 0s linear var(--dur);
+}
+body.is-up .panel { top: 16px; transform: translateY(8px) scale(.985); transform-origin: bottom center; }
+body.is-open .panel {
+  opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+  transition: opacity var(--dur) ease, transform var(--dur) var(--ease), visibility 0s;
+}
+
+/* Configurações › Claude › Modelo das conversas novas */
+.set-mdl-list { display: grid; gap: 8px; }
+
+/* 0.29.1: barra superior do quadro, de ponta a ponta, como a de um aplicativo do Windows. */
+.quadro-bar {
+  grid-column: 1 / -1; min-width: 0;
+  display: flex; align-items: center; gap: 6px;
+  padding: 0 4px 0 14px; background: var(--sheet); border-bottom: 1px solid var(--line);
+}
+.quadro-bar .icon-btn { width: 34px; height: 26px; }
+.quadro-bar .icon-btn svg { width: 15px; height: 15px; }
+.quadro-titulo { font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--muted); }
+.quadro-janela { margin-left: auto; display: flex; gap: 2px; }
+#btn-focus .ic-shrink { display: none; }
+
+/* 0.29.2 · M112: AnyDesk com o nome; ligado, fica cheio, para não ser esquecido assim */
+.quadro-bar #btn-anydesk { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 10px; font-size: 12px; white-space: nowrap; }
+.quadro-bar #btn-anydesk[hidden] { display: none; }
+.quadro-bar #btn-anydesk[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.quadro-bar #btn-anydesk:disabled { opacity: .55; cursor: progress; }
+#btn-fechar:hover { background: var(--danger); color: #FFFFFF; }
+
+/* Barra lateral: abas em coluna, cabe quantas abas forem precisas (rola se passar) */
+.sidebar {
+  min-height: 0;
+  display: flex; flex-direction: column;
+  padding: 10px 10px 8px;
+  background: var(--sheet);
+  border-right: 1px solid var(--line);
+}
+.tabs {
+  flex: 1; min-height: 0; overflow: hidden auto;
+  display: flex; flex-direction: column; gap: 2px;
+}
+/* 0.29.1: pé em dois degraus: em cima, menores, tema e Preto e branco em pílula; embaixo, a conta, Configurações
+   e, discretos, a semana e o dia. O botão do tema mostra para onde o clique leva: lua no claro, sol no escuro. */
+.sidebar-foot {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px;
+  padding-top: 8px; margin-top: 8px;
+  border-top: 1px solid var(--line-2);
+}
+.aparencia { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; margin-bottom: 4px; padding: 2px; border-radius: var(--radius-pill); background: var(--paper); border: 1px solid var(--line-2); }
+.aparencia .tab { justify-content: center; gap: 6px; height: 28px; padding: 0 4px; border-radius: var(--radius-pill); font-size: 12px; }
+.aparencia .tab svg { width: 15px; height: 15px; }
+.sidebar-foot .tab[aria-selected="true"]::before { display: none; } /* o fio amarelo encostava na foto da conta */
+.sidebar-foot .ic-sol, .sidebar-foot .so-escuro { display: none; }
+@media (prefers-color-scheme: dark) { .sidebar-foot .ic-sol, .sidebar-foot .so-escuro { display: inline; } .sidebar-foot .ic-lua, .sidebar-foot .so-claro { display: none; } }
+.sidebar-foot #btn-pb[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+body .sidebar-foot #btn-pb[aria-pressed="true"] .tab-icon { color: var(--paper); }
+body:not(.is-rail) #btn-account .tab-icon::after { display: none; } /* com o nome ao lado, o selo P/C/D repetia a informação */
+.sidebar-date { padding: 4px 12px 0; white-space: nowrap; font-size: 11px; }
+body.is-rail .sidebar-foot { justify-items: center; gap: 6px; }
+body.is-rail .sidebar-foot > .tab { width: 38px; }
+body.is-rail .aparencia { grid-template-columns: minmax(0, 1fr); margin-bottom: 0; }
+body.is-rail .aparencia .tab { width: 32px; }
+
+/* M15/M21/M22: conta do Claude. O mascote ganha a cor da conta (laranja = Pessoal, verde = timenow, violeta = pmo.dev; M38). Selos P / C / D (M39),
+   com fundo suave e a inicial num selo cheio. A cor vem da conta, não do filtro (vale em Tudo/Pessoal/timenow). */
+#btn-account { --acc: var(--acc-pessoal); --acc-soft: var(--acc-pessoal-soft); } /* M38: Pessoal = laranja do Claude */
+#btn-account[data-account="timenow"] { --acc: var(--acc-timenow); --acc-soft: var(--acc-timenow-soft); }
+body #btn-account .tab-icon, body[data-scope="corporativo"] .sidebar #btn-account .tab-icon {
+  position: relative; color: var(--acc);
+  width: 28px; height: 28px; background: var(--acc-soft); border-radius: 50%;
+}
+/* M38: o ícone da conta é o mascote do Claude (igual ao da pílula), na cor da conta.
+   Pisca parado, anda no hover e enquanto o Claude trabalha, pula uma vez ao trocar de conta. */
+/* M44: mesmo SVG e mesmos estados do mascote da pílula (regras .buddy-* acima, data-bstate/data-mode). */
+#btn-account { --buddy: var(--acc); --buddy-eye: #1C2027; }
+#btn-account .acc-buddy { width: 19px; height: 15px; overflow: visible; }
+/* 0.26.0 · M86: parada; os olhos seguem o mouse (shell.js), acena uma vez, e pula quando o Claude termina */
+#btn-account .buddy-eyes { transition: transform 120ms ease-out; }
+#btn-account:is(:hover, :focus-visible) .buddy-arm-r, #btn-account[data-bstate="permission"] .buddy-arm-r { animation: buddy-aceno .52s ease-in-out 1; }
+#btn-account[data-bstate="waiting"]:not(.is-hop) .acc-buddy { animation: buddy-festa .48s ease-in-out 1; }
+@media (prefers-reduced-motion: reduce) { #btn-account .acc-buddy, #btn-account .acc-buddy * { animation: none !important; } }
+#btn-account .tab-icon::after {
+  position: absolute; right: -6px; bottom: -4px;
+  min-width: 14px; height: 14px; padding: 0 2px; border-radius: var(--radius-full);
+  background: var(--acc); border: 1.5px solid var(--sheet);
+  color: var(--sheet); font: 800 8.5px/11px var(--font-text); text-align: center;
+}
+#btn-account[data-account="pessoal"] .tab-icon::after { content: "P"; }
+#btn-account[data-account="timenow"] .tab-icon::after { content: "C"; } /* M39: C = corporativa */
+/* M28: pmo.dev (conta compartilhada do PMO) em violeta, selo "D" */
+#btn-account[data-account="pmodev"] { --acc: var(--acc-pmodev); --acc-soft: var(--acc-pmodev-soft); }
+#btn-account[data-account="pmodev"] .tab-icon::after { content: "D"; }
+/* 0.18.0 · M35: ícone pequeno das contas, no mesmo estilo do botão de conta (mascote na cor, círculo suave, selo P/C/D).
+   lib/conta-icone.js. Vale no menu de contas, nos limites, na aba Agentes e nas etiquetas de conta. */
+.acc-ico { --acc: var(--acc-pessoal); --acc-soft: var(--acc-pessoal-soft);
+  position: relative; display: inline-grid; place-items: center; flex-shrink: 0;
+  width: 22px; height: 22px; border-radius: 50%; background: var(--acc-soft); color: var(--acc); }
+.acc-ico[data-account="timenow"] { --acc: var(--acc-timenow); --acc-soft: var(--acc-timenow-soft); }
+.acc-ico[data-account="pmodev"] { --acc: var(--acc-pmodev); --acc-soft: var(--acc-pmodev-soft); }
+.acc-ico:not([data-account]) { --acc: var(--muted); --acc-soft: var(--line-2); }
+.acc-ico svg { width: 14px; height: 11px; display: block; }
+.acc-ico .acc-ico-eye { fill: #1C2027; }
+.acc-ico-selo { position: absolute; right: -4px; bottom: -3px; min-width: 11px; height: 11px; padding: 0 1px; border-radius: var(--radius-full);
+  background: var(--acc); border: 1px solid var(--sheet); color: var(--sheet);
+  font: 800 7px/9px var(--font-text); font-style: normal; text-align: center; }
+
+/* M28: menu de contas (abre ao clicar na conta da barra lateral) */
+.acc-menu { position: fixed; z-index: 60; min-width: 220px; padding: 6px; border-radius: var(--radius-md); background: var(--sheet);
+  border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(0, 0, 0, .22); display: flex; flex-direction: column; gap: 2px; }
+.acc-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--radius-xs);
+  background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.acc-menu-item:hover, .acc-menu-item:focus-visible { background: var(--line-2); outline: none; }
+.acc-menu-item[aria-checked="true"] { font-weight: 700; }
+.acc-menu-sub { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+
+/* M20: recolher a barra lateral (só ícones). O botão fica à esquerda na barra superior do quadro. */
+.panel { transition: opacity var(--dur) ease, transform var(--dur) var(--ease), visibility 0s linear var(--dur), grid-template-columns var(--dur) var(--ease); }
+body.is-open .panel { transition: opacity var(--dur) ease, transform var(--dur) var(--ease), visibility 0s, grid-template-columns var(--dur) var(--ease); }
+body.is-rail .panel { grid-template-columns: 60px 1fr; }
+body.is-rail .sidebar { padding-left: 8px; padding-right: 8px; }
+body.is-rail .tab { justify-content: center; padding: 0; }
+body.is-rail .tab-label, body.is-rail .sidebar-date, body.is-rail .scope-seg { display: none; }
+.tab.scope-rail { display: none; } /* .tab.: precisa vencer o display:flex de .tab, que vem depois no arquivo */
+body.is-rail .tab.scope-rail { display: flex; }
+.scope-rail-mark {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 1.5px solid currentColor; font: 700 11px/1 var(--font-text);
+}
+/* M19 (versão final): no modo timenow só o seletor e os ícones da barra lateral ficam verdes (--tn, theme.css) */
+body[data-scope="corporativo"] .sidebar .tab-icon,
+body[data-scope="corporativo"] #btn-rail { color: var(--tn); }
+/* M76: pmo.dev pinta os ícones da barra lateral com o roxo da conta */
+body[data-scope="pmo"] .sidebar .tab-icon,
+body[data-scope="pmo"] #btn-rail { color: var(--acc-pmodev); }
+body[data-scope="pmo"] .sidebar #btn-account .tab-icon { color: var(--acc); }
+body[data-scope="corporativo"] .scope-seg .seg-btn.is-on { color: var(--tn-text); }
+body[data-scope="corporativo"] .scope-rail { color: var(--tn); }
+
+/* M18: filtro global, no lugar onde antes ficava Configurações (seletor igual ao de tamanho do painel) */
+.scope-seg { display: grid; grid-template-columns: .8fr 1fr 1.1fr; width: 100%; }
+.scope-seg .seg-btn { padding: 0 1px; font-size: 11.5px; letter-spacing: -.01em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.tab {
+  position: relative;
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; height: 38px; padding: 0 12px;
+  border: 0; border-radius: var(--radius-md);
+  background: transparent; color: var(--ink-2);
+  font: 500 14px/1 var(--font-text); text-align: left;
+  cursor: pointer;
+  transition: background var(--dur) ease, color var(--dur) ease;
+}
+/* M79: modo de edição da barra (clicar e segurar) */
+body.is-tab-edit .tabs .tab { cursor: grab; touch-action: none; user-select: none; outline: 1px dashed var(--line); outline-offset: -1px; }
+body.is-tab-edit .tabs .tab::after { content: '✓'; margin-left: auto; font-size: 12px; color: var(--ok); }
+body.is-tab-edit .tabs .tab.is-off::after { content: '○'; color: var(--muted); }
+body.is-tab-edit .tabs .tab.is-off .tab-icon, body.is-tab-edit .tabs .tab.is-off .tab-label { opacity: .5; }
+body.is-rail.is-tab-edit .tabs .tab::after { position: absolute; top: 1px; right: 2px; font-size: 9px; }
+body.is-tab-edit .tabs .tab-badge { display: none; }
+.tab-edit-done { margin-top: 6px; justify-content: center; }
+body.is-rail .tab-edit-done { padding: 0; font-size: 11px; }
+.tab-icon { display: inline-grid; place-items: center; flex: none; }
+.tab svg { width: 18px; height: 18px; }
+.tab-label { min-width: 0; line-height: 1.4; /* com 1, o corte da reticência comia a cauda do ç e do g */ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab:hover { background: var(--nav-hover); color: var(--ink); }
+.tab[aria-selected="true"] { background: var(--nav-active); color: var(--ink); font-weight: 600; }
+/* traço de marca-texto à esquerda da aba ativa */
+.tab[aria-selected="true"]::before {
+  content: '';
+  position: absolute; left: 0; top: 9px; bottom: 9px;
+  width: 4px; border-radius: 0 4px 4px 0;
+  background: var(--marker);
+}
+
+.panel-body {
+  min-height: 0; overflow: auto;
+  padding: 18px 20px 20px;
+  user-select: text;
+}
+.module { min-height: 100%; }
+
+/* Avisos (dentro do painel) ----------------------------------------------------------------- */
+.toasts {
+  /* z-index 5: acima do detalhe do cartão (z-index 4), como os avisos laterais */
+  position: absolute; left: 0; right: 0; bottom: 16px; z-index: 5;
+  display: grid; justify-items: center; gap: 8px; pointer-events: none;
+}
+/* M51 (0.16): avisos de conta no canto inferior direito. M101: um por vez */
+/* bottom 104px: fica acima do campo de mensagem da aba Claude (não cobre o botão de enviar) */
+.toasts.toasts-side { left: auto; right: 16px; bottom: 104px; width: min(360px, calc(100% - 32px)); justify-items: stretch; z-index: 5; }
+.toasts.toasts-side .toast { max-width: none; animation-name: toast-in-side; }
+@keyframes toast-in-side { from { opacity: 0; transform: translateX(14px); } }
+/* 0.16.1: com a pílula, a janela já tem o tamanho do painel. Os avisos ficam onde ficavam quando a janela era só a
+   pílula (na faixa dela); os de conta, que nessa janela pequena não apareciam, esperam o painel abrir. */
+body:not(.is-open):not(.is-up) .toasts:not(.toasts-side) { top: 0; bottom: auto; height: var(--pill-base-h, 56px); align-content: end; }
+body:not(.is-open) .toasts:not(.toasts-side) { left: calc(50% + var(--pill-dx, -300px)); right: auto; width: var(--pill-base-w, 600px); }
+body:not(.is-open) .toasts.toasts-side { visibility: hidden; }
+.toast {
+  max-width: 80%; padding: 9px 14px; border-radius: var(--radius-md);
+  background: var(--ink); color: var(--sheet);
+  font-size: 13px; font-weight: 500; box-shadow: var(--shadow);
+  animation: toast-in var(--dur) var(--ease);
+  pointer-events: auto; /* M101: o mouse em cima segura qualquer aviso */
+}
+/* M101: com o painel fechado, o que espera resposta não cobre a pílula; volta com o painel. Erro continua à vista. */
+body:not(.is-open) .toasts .toast.is-espera:not(.toast-error) { display: none; }
+body:not(.is-open) .toast:not(.is-sticky) { pointer-events: none; } /* o clique continua chegando na pílula */
+.toast-mais { flex-shrink: 0; opacity: .8; font-size: 12px; }
+.toast-mais[hidden] { display: none; }
+.toast-error { background: var(--danger); color: #FFFFFF; }
+.toast-ok { background: var(--ok); color: #FFFFFF; }
+/* M71: no tema escuro o --ok é claro (#4FC786): branco dava 2,2:1. Texto escuro dá mais de 8:1 (vale em todas as paletas). */
+@media (prefers-color-scheme: dark) { .toast-ok { color: #0B1F14; } }
+.toast.has-action { display: flex; align-items: center; gap: 12px; pointer-events: auto; }
+.toast-action {
+  border: 1px solid currentColor; background: transparent; color: inherit; border-radius: var(--radius-sm);
+  padding: 3px 10px; font: inherit; font-weight: 700; cursor: pointer;
+}
+.toast.is-leaving { opacity: 0; transition: opacity var(--dur) ease; }
+/* 0.15: notificação temporária (botão, erro ou título): × para fechar, contagem de 20 s que para com o mouse em cima */
+.toast.is-sticky { position: relative; display: flex; align-items: center; gap: 10px; padding-right: 8px; padding-bottom: 11px; pointer-events: auto; overflow: hidden; }
+.toast-msg { min-width: 0; }
+.toast.is-curto .toast-msg { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* M88: uma linha */
+.toast-msg strong { font-weight: 700; }
+.toast-x {
+  flex-shrink: 0; width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: var(--radius-xs);
+  background: transparent; color: inherit; opacity: .75; font: 400 17px/1 var(--font-text); cursor: pointer;
+}
+.toast-x:hover, .toast-x:focus-visible { opacity: 1; background: color-mix(in srgb, currentColor 16%, transparent); }
+.toast-x:focus-visible, .toast-action:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.toast-timer { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: color-mix(in srgb, currentColor 14%, transparent); }
+.toast-timer i, .info-pop-timer i { display: block; height: 100%; width: 100%; background: currentColor; opacity: .55; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* Confirmação (dentro do painel, nunca janela do sistema) ----------------------------------- */
+.confirm-layer {
+  /* z-index: fica acima do detalhe do cartão (.tk-detail-layer, z-index 4); sem ele a confirmação abria escondida atrás */
+  position: absolute; inset: 0; z-index: 40;
+  display: grid; place-items: center;
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  animation: fade-in var(--dur) ease;
+}
+.confirm {
+  width: 380px; padding: 20px;
+  background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.confirm h2 { margin: 0 0 6px; font: 700 15px/1.3 var(--font-text); }
+.confirm-head { display: flex; align-items: flex-start; gap: 6px; }
+.confirm-head h2 { flex: 1; }
+.confirm-head .info-btn { margin-top: -2px; }
+
+/* 0.15 · Botão (i) e pop-up informativo (lib/popups.js). Fica por cima de tudo, fecha sozinho em 20 s. */
+.info-btn {
+  flex-shrink: 0; width: 24px; height: 24px; display: inline-grid; place-items: center; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; vertical-align: middle;
+}
+.info-btn svg { width: 16px; height: 16px; display: block; }
+.info-btn:hover, .info-btn[aria-expanded="true"] { color: var(--pen); background: var(--line-2); }
+.info-btn:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
+.info-pop {
+  position: fixed; z-index: 90; width: 300px; max-width: calc(100vw - 16px); padding: 12px 14px 14px;
+  background: var(--sheet); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow);
+  font-size: 12.5px; line-height: 1.45; overflow: hidden; animation: toast-in var(--dur) var(--ease);
+}
+.info-pop-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.info-pop-head strong { flex: 1; font-size: 13px; }
+.info-pop-x { width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: var(--radius-xs); background: transparent;
+  color: var(--muted); font: 400 17px/1 var(--font-text); cursor: pointer; }
+.info-pop-x:hover, .info-pop-x:focus-visible { color: var(--ink); background: var(--line-2); }
+.info-pop-x:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
+.info-pop-body p { margin: 0 0 6px; color: var(--ink-2); }
+.info-pop-body p:last-child { margin-bottom: 0; }
+.info-pop-timer { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--line-2); color: var(--pen); }
+body[data-motion="reduce"] :is(.toast-timer, .info-pop-timer) { display: none; }
+@media (prefers-reduced-motion: reduce) { :is(.toast-timer, .info-pop-timer) { display: none; } }
+.confirm p { margin: 0 0 18px; color: var(--ink-2); white-space: pre-line; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.confirm-input { width: 100%; margin: 0 0 14px; }
+/* 0.30.0 · O que mudou: só na primeira abertura da versão nova (lib/novidades.js) */
+.nv-camada { position: absolute; inset: 0; z-index: 39; display: grid; place-items: center; padding: 24px; border-radius: inherit; background: rgb(0 0 0 / .48); outline: none; animation: fade-in var(--dur) ease; }
+.nv { display: flex; flex-direction: column; box-sizing: border-box; width: min(680px, 100%); max-height: 100%; min-height: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--sheet); color: var(--ink); box-shadow: 0 24px 70px rgb(0 0 0 / .34); }
+.nv-cab { padding: 26px 30px 18px; }
+.nv-cab p { margin: 0 0 4px; font: 600 12.5px var(--font-text); color: var(--pen); }
+.nv-cab h2 { margin: 0; font: 800 32px/1.08 var(--font-display); }
+.nv-v { margin-left: 8px; font: 600 12px var(--font-text); color: var(--ink-2); }
+.nv-pedido { display: block; white-space: pre-line; margin-top: 8px; font: 13px/1.4 var(--font-text); color: var(--ink-2); }
+.nv-lista { flex: 0 1 auto; min-height: 0; margin: 0; padding: 0 30px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.nv-lista li { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 0 14px; padding: 12px 0; border-top: 1px solid var(--line-2); }
+.nv-q { grid-row: 1 / 3; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-sm); background: var(--pen-soft); color: var(--pen); }
+.nv-q svg { display: block; width: 20px; height: 20px; }
+.nv-lista b { align-self: end; font: 700 14.5px/1.3 var(--font-text); }
+.nv-lista li > span:not(.nv-q) { align-self: start; font: 13px/1.4 var(--font-text); color: var(--ink-2); }
+.nv-lista li.tem-acao { grid-template-columns: 40px minmax(0, 1fr) auto; }
+.nv-lista li.tem-acao > :is(b, span:not(.nv-q)) { grid-column: 2; }
+.nv-lista li > .nv-adiar { grid-column: 3; grid-row: 1 / 3; }
+.nv-pe { display: flex; align-items: center; gap: 14px; padding: 16px 30px 20px; border-top: 1px solid var(--line-2); }
+.nv-pe span { flex: 1; font: 12.5px/1.4 var(--font-text); color: var(--ink-2); }
+@media (max-width: 560px) { .nv-cab, .nv-pe { padding-inline: 18px; } .nv-lista { padding: 0 18px; } }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* Configurações ---------------------------------------------------------------------------- */
+.settings { display: grid; gap: 12px; }
+.settings-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.settings-head h1 { margin: 0; font-size: 30px; }
+.set-card { display: grid; gap: 8px; padding: 14px 16px; }
+.set-card[hidden] { display: none; } /* M91: cartão que só existe numa conta */
+.set-google { display: grid; gap: 8px; }
+.set-card .card-title { margin: 0; }
+.set-card > .seg { justify-self: start; }
+/* 0.17.0: cartão que abre e fecha no título */
+.set-card.is-fold { padding: 0; gap: 0; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.set-card-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  padding: 13px 16px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  border-radius: inherit;
+}
+.set-card-head:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.set-card-head:focus-visible { outline: 2px solid var(--pen); outline-offset: -2px; }
+.set-card-chev { width: 8px; height: 8px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg) translateY(-2px); transition: transform var(--dur) var(--ease); flex: none; }
+.set-card.is-open > .set-card-head .set-card-chev { transform: rotate(225deg) translateY(-2px); }
+.set-card-body { display: grid; gap: 8px; padding: 0 16px 14px; }
+.set-card-body[hidden] { display: none; }
+.set-card-body > .seg { justify-self: start; }
+.set-sub { margin: 6px 0 0; font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--ink-2); }
+.set-sub:first-child { margin-top: 0; }
+.set-card p { margin: 0; }
+.settings-row { display: flex; gap: 8px; align-items: center; }
+.set-abas { display: grid; gap: 6px; }
+.set-aba > .switch { flex: 1; min-width: 0; }
+.settings-row .input.set-aviso-seg { flex: 0 0 auto; width: 80px; } /* M88 */
+.settings-row .input { flex: 1; min-width: 0; }
+.settings-row .input.mono { font-size: 12.5px; }
+.set-hotkey { flex: 1; font-size: 13px; font-weight: 500; }
+.btn.is-recording { border-color: var(--pen); background: var(--pen-soft); }
+
+.set-sync-line { flex: 1; min-width: 0; margin: 0; color: var(--ink-2); }
+.set-sync-line[data-state="conflict"], .set-sync-line[data-state="error"] { color: var(--danger); font-weight: 600; }
+.set-sync-line[data-state="ok"] { color: var(--ok); }
+
+.module-error { color: var(--danger); }
+
+/* M16: tela cheia de verdade — a janela ocupa a área útil da tela (main), a pílula some e o painel ocupa tudo */
+#btn-focus .ic-shrink { display: none; }
+body.is-focus #btn-focus .ic-expand { display: none; }
+body.is-focus #btn-focus .ic-shrink { display: inline; }
+body.is-focus .pill { display: none; }
+body.is-focus .panel, body.is-focus.is-up .panel {
+  top: 0; left: 0; margin-left: 0; width: 100vw; height: 100vh;
+  border: 0; border-radius: 0; box-shadow: none; transform: none;
+}
+
+/* M23/M24: bolinha com número no item da barra lateral */
+.tab-badge {
+  margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px;
+  display: inline-grid; place-items: center; border-radius: var(--radius-full);
+  background: var(--pen); color: var(--sheet); font: 700 11px/1 var(--font-text);
+}
+body.is-rail .tab-badge {
+  position: absolute; top: 3px; right: 3px; margin: 0; min-width: 15px; height: 15px; font-size: 9.5px; padding: 0 3px;
+}
+
+/* M32 · Limites das 3 contas (lib/limites.js): painel do ícone na aba Claude */
+.lim-meter { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.lim-meter-label { font-weight: 600; color: var(--ink-2); min-width: 24px; }
+.lim-meter-track { position: relative; width: 44px; height: 5px; border-radius: 3px; background: var(--line-2); overflow: hidden; flex-shrink: 0; }
+.lim-meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--ok); }
+.lim-meter[data-tone="warm"] .lim-meter-fill { background: var(--marker); }
+.lim-meter[data-tone="hot"] .lim-meter-fill { background: var(--danger); }
+.lim-meter-pct { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink-2); min-width: 30px; text-align: right; }
+.lim-meter[data-tone="hot"] .lim-meter-pct { color: var(--danger); font-weight: 700; }
+.lim-meter-reset { font-variant-numeric: tabular-nums; }
+.lim-row.is-stale .lim-row-bars { opacity: .55; }
+
+/* 0.29: quanto dá para gastar por dia (dica do medidor da semana, na aba Claude e na Torre) */
+.lim-dica { position: fixed; z-index: 70; width: 250px; display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--sheet); box-shadow: var(--shadow); color: var(--ink-2); font-size: 12.5px; pointer-events: none; }
+.lim-dica strong, .lim-dica b { color: var(--ink); }
+.lim-dica b { font-variant-numeric: tabular-nums; }
+.lim-dica-linha { display: flex; justify-content: space-between; gap: 12px; }
+.lim-dica-pe { font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+.lim-pop { position: fixed; z-index: 60; width: 340px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--sheet);
+  border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(0, 0, 0, .22); }
+.lim-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 12.5px; }
+.lim-refresh { font-size: 11.5px; padding: 2px 8px; }
+.lim-row { padding: 7px 4px; border-top: 1px solid var(--line-2); }
+/* M52 (0.16): linha de outra conta conectada = botão "trocar para esta conta" */
+.lim-row.is-pickable { cursor: pointer; border-radius: var(--radius-xs); }
+.lim-row.is-pickable:hover { background: var(--nav-hover); }
+.lim-row.is-pickable:focus-visible { outline: 2px solid var(--pen); outline-offset: -2px; }
+.lim-row.is-pickable .lim-row-name { position: relative; }
+.lim-row.is-pickable:hover .lim-age, .lim-row.is-pickable:focus-visible .lim-age { opacity: 0; } /* o "Trocar" entra no lugar da hora: as horas ficam alinhadas */
+.lim-row.is-pickable .lim-row-name::after { content: 'Trocar ›'; position: absolute; right: 0; font-size: 11px; color: var(--muted); opacity: 0; transition: opacity var(--dur) ease; }
+.lim-row.is-pickable:hover .lim-row-name::after, .lim-row.is-pickable:focus-visible .lim-row-name::after { opacity: 1; }
+.lim-row.is-current .lim-row-name > span:nth-child(2) { font-weight: 700; }
+.lim-row-name { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink); }
+.lim-tag { font-size: 10px; padding: 1px 6px; border-radius: var(--radius-sm); background: var(--line-2); color: var(--ink-2); }
+.lim-tag.is-working { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+.lim-age { margin-left: auto; font-size: 10.5px; color: var(--muted); }
+.lim-row-bars { display: flex; flex-direction: column; gap: 3px; margin: 5px 0 0 16px; }
+.lim-foot { margin: 6px 0 0; font-size: 10.5px; color: var(--muted); }
+.lim-title { display: inline-flex; align-items: center; gap: 2px; }
+
+/* M37: submenu das Configurações (Geral · Memória) */
+/* 0.41: menu ao lado (em cima, quando estreito), busca, Início em miniatura, modos e histórico */
+.settings-view { container: cfg / inline-size; }
+.cfg-topo { display: grid; gap: 8px; }
+.cfg-topo-linha { display: flex; gap: 8px; }
+.cfg-busca { flex: 1; min-width: 0; }
+.cfg-fora { flex: none; }
+.cfg-fora[aria-pressed="true"] { background: var(--pen-soft); border-color: var(--pen); color: var(--pen); }
+.cfg-ultima { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 6px 4px 12px; border-radius: var(--radius-sm); background: var(--sheet-2); font-size: 12.5px; color: var(--ink-2); }
+.cfg-ultima[hidden] { display: none; }
+.cfg-ultima > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cfg-ultima .btn { flex: none; }
+.cfg-corpo { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 18px; align-items: start; }
+.settings-nav { display: grid; gap: 2px; position: sticky; top: 0; }
+.settings-nav button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink-2); font: inherit; font-size: 13.5px; text-align: left; white-space: nowrap; cursor: pointer; }
+.settings-nav button:hover { background: var(--nav-hover); color: var(--ink); }
+.settings-nav button[aria-current] { background: var(--nav-active); color: var(--ink); font-weight: 600; }
+.settings-nav button:focus-visible { outline: 2px solid var(--pen); outline-offset: -2px; }
+.settings-nav small { min-width: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--line-2); color: var(--ink-2); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
+.cfg-cont { display: grid; gap: 12px; min-width: 0; }
+.cfg-cont .settings-row { flex-wrap: wrap; }
+.cfg-volta { justify-self: start; }
+.cfg-achados { gap: 0; }
+.cfg-linha { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; }
+.cfg-linha + .cfg-linha { border-top: 1px solid var(--line-2); }
+.cfg-linha-nome { flex: 1; min-width: 0; display: grid; justify-items: start; font-size: 13px; }
+.cfg-linha.is-mudou b { color: var(--pen); }
+.cfg-linha-nome b { font-weight: 600; }
+.cfg-onde { padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+.cfg-onde:hover { text-decoration: underline; }
+.cfg-linha .set-ctx-sel { flex: 0 1 190px; min-width: 0; }
+.cfg-linha .btn { flex: none; }
+.cfg-oque { margin: 0; color: var(--ink-2); font-size: 14px; }
+.cfg-mini { display: grid; gap: 8px; justify-items: center; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--paper) 60%, var(--line)); }
+.cfg-z { position: relative; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-sm); }
+.cfg-z:hover, .cfg-z:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+.cfg-z::after { content: attr(data-nome); position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 3px 10px; border-radius: var(--radius-pill); background: var(--pen); color: var(--sheet); font-size: 12px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; }
+.cfg-z:hover::after, .cfg-z:focus-visible::after { opacity: 1; }
+.cfg-mini-pil { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 14px; border-radius: var(--radius-pill); background: var(--sheet); font-size: 11.5px; box-shadow: var(--shadow-sm, 0 2px 6px rgba(0, 0, 0, .15)); }
+body[data-pilula-cor="escura"] .cfg-mini-pil { background: #08090B; color: #E8EBEE; }
+.cfg-mini[data-pilula="p"] .cfg-mini-pil { height: 24px; font-size: 10.5px; }
+.cfg-mini[data-pilula="g"] .cfg-mini-pil { height: 38px; font-size: 13px; }
+.cfg-mini-masc { display: inline-flex; --acc: var(--acc-pessoal); color: var(--acc-pessoal); }
+.cfg-mini-masc[data-conta="timenow"] { --acc: var(--acc-timenow); color: var(--acc-timenow); }
+.cfg-mini-masc[data-conta="pmodev"] { --acc: var(--acc-pmodev); color: var(--acc-pmodev); }
+.cfg-mini-masc svg { width: 20px; height: 15px; }
+.cfg-mini-jan { width: 100%; max-width: 560px; display: grid; grid-template-columns: 40px minmax(0, 1fr); border: 1px solid var(--line); border-radius: var(--radius); background: var(--sheet); }
+.cfg-mini-lat { display: grid; align-content: start; justify-items: center; gap: 10px; padding: 14px 0; border-right: 1px solid var(--line); border-radius: var(--radius) 0 0 var(--radius); }
+.cfg-mini-lat i { width: 14px; height: 14px; border-radius: 4px; background: var(--line); }
+.cfg-mini-lat i:nth-child(4) { background: var(--pen); }
+.cfg-mini-dir { display: grid; gap: 10px; padding: 10px; }
+.cfg-mini-ctas { justify-self: start; display: flex; gap: 10px; padding: 4px 6px; }
+.cfg-mini-chat { display: grid; gap: 7px; width: 100%; padding: 8px; }
+.cfg-mini-chat u { display: block; height: 7px; border-radius: 4px; background: var(--line); }
+.cfg-mini-chat .curta { width: 68%; }
+.cfg-mini-chat .eu { justify-self: end; width: 42%; height: 16px; border-radius: var(--radius-sm); background: var(--pen-soft); }
+.cfg-mini-chat .cx { display: flex; justify-content: flex-end; padding: 3px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.cfg-mini-chat .cx i { width: 16px; height: 16px; border-radius: 50%; background: var(--acc-pessoal); }
+.cfg-mini-pe { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.cfg-mini-tema { display: flex; gap: 4px; padding: 4px; }
+.cfg-mini-tema i { width: 18px; height: 18px; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); }
+.cfg-mini-tema i:nth-child(2) { background: var(--pen); }
+.cfg-mini-tema i:nth-child(3) { background: var(--ink); }
+.cfg-mini-aviso { padding: 6px 12px; border: 1px solid var(--line); background: var(--sheet-2); font-size: 11.5px; color: var(--ink-2); }
+.cfg-atalhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.cfg-atalhos button, .cfg-modo { display: grid; align-content: start; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--sheet); color: var(--ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.cfg-atalhos span, .cfg-modo span { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.cfg-atalhos button:hover, .cfg-modo:hover { border-color: var(--pen); }
+.cfg-atalhos button:focus-visible, .cfg-modo:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
+.cfg-modos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.cfg-modo.is-on { border-color: var(--pen); background: var(--pen-soft); }
+.cfg-modo.is-on span { color: var(--ink-2); }
+.cfg-hist { display: grid; }
+.cfg-hist-item { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 0; font-size: 13px; }
+.cfg-hist-item + .cfg-hist-item { border-top: 1px solid var(--line-2); }
+.quadro-bar .quadro-modo { display: inline-flex; align-items: center; gap: 6px; height: 26px; min-height: 0; padding: 0 10px; font-size: 12px; background: var(--pen-soft); border-color: var(--pen); color: var(--pen); }
+.quadro-bar .quadro-modo[hidden] { display: none; }
+.quadro-modo i { font-style: normal; }
+@container cfg (max-width: 640px) {
+  .cfg-corpo { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .settings-nav { display: flex; overflow-x: auto; scrollbar-width: thin; position: static; }
+  .settings-nav button { flex: none; }
+  .cfg-linha { flex-wrap: wrap; }
+  .cfg-linha-nome { flex: 1 1 200px; }
+}
+/* 0.41: Ctrl+K */
+.bg-camada { position: absolute; inset: 0; z-index: 60; display: flex; justify-content: center; align-items: flex-start; padding: 64px 16px 16px; background: color-mix(in srgb, var(--ink) 18%, transparent); border-radius: inherit; }
+.bg-caixa { width: 100%; max-width: 560px; max-height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--sheet); box-shadow: var(--shadow); }
+.bg-caixa > .input { flex: none; font-size: 15px; }
+.bg-lista { overflow-y: auto; min-height: 0; }
+.bg-lista h3 { margin: 0; padding: 8px 10px 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.bg-lista p { margin: 0; padding: 12px 10px; }
+.bg-lista button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 34px; padding: 6px 10px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.bg-lista button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bg-lista small { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; }
+.bg-lista button:hover { background: var(--sheet-2); }
+.bg-lista button[aria-selected="true"] { background: var(--pen-soft); }
+
+/* M93 · Configurações › Finanças (lib/financas-config.js) */
+/* o azul de Finanças (ficha.css): o lilás do tema é parecido com a cor da conta pmo.dev */
+.cfg-cont.is-financas { --pen: var(--pen-fin); --pen-soft: var(--pen-fin-soft); }
+.cf-avisos { display: grid; gap: 8px; }
+.cf-avisos:empty { display: none; }
+.cf-box { display: grid; gap: 8px; }
+.cf-aviso { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 9px 12px; border: 1px solid var(--maybe); border-radius: var(--radius-sm); background: var(--maybe-soft); color: var(--ink); font-size: 13px; }
+.cf-aviso > span { flex: 1; min-width: 180px; }
+.cf-aviso .btn { height: 28px; }
+.cf-link { border: 0; background: none; padding: 0; color: var(--pen); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; justify-self: start; }
+.cf-cab { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); padding-bottom: 4px; }
+.cf-conta { border-top: 1px solid var(--line-2); }
+.cf-linha { display: flex; align-items: center; gap: 12px; min-height: 52px; }
+.cf-abre { flex: 1; min-width: 0; display: block; position: relative; border: 0; background: none; padding: 7px 0 7px 17px; font: inherit; color: inherit; text-align: left; border-radius: var(--radius-xs); }
+button.cf-abre { cursor: pointer; }
+button.cf-abre::before { content: ''; position: absolute; left: 1px; top: calc(50% - 4px); width: 6px; height: 6px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(-45deg); }
+button.cf-abre[aria-expanded="true"]::before { transform: rotate(45deg); }
+.cf-nome { display: block; font-weight: 600; font-size: 13px; }
+.cf-nome small { font-weight: 400; color: var(--ink-2); font-size: 12px; }
+.cf-sit { display: block; font-size: 12px; color: var(--ink-2); }
+.cf-sit.is-alerta { color: var(--maybe); font-weight: 600; }
+.cf-fixo, .cf-sub { margin: 0; font-size: 12px; color: var(--ink-2); }
+.cf-efeito { margin: 0 0 8px 17px; font-size: 12.5px; }
+.cf-det { margin: 0 0 12px 17px; display: grid; gap: 7px; }
+.cf-kv { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 13px; }
+.cf-kv > span:first-child { color: var(--ink-2); }
+.cf-bancos { display: flex; flex-wrap: wrap; gap: 6px; }
+.cf-tit-novo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.cf-box .input.cf-curto { flex: 0 0 auto; width: auto; max-width: 128px; }
+.cf-box input.cf-curto { width: 72px; }
+.cf-pe { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line-2); padding-top: 10px; }
+.cf-vazio { padding: 22px 16px; }
+.cf-box .settings-row > .set-hotkey:first-child:not(.mono):not(.set-hk-curto) { flex: 0 0 200px; }
+.cf-trocar { justify-self: start; margin-left: -8px; }
+.cf-form { display: grid; gap: 10px; padding: 12px; background: var(--sheet-2); border-radius: var(--radius-sm); }
+.cf-form .btn { justify-self: start; }
+.cf-form textarea { font-family: var(--font-mono); font-size: 12px; }
+.cf-erro { margin: 0; color: var(--danger); font-size: 13px; }
+.cf-erro:empty { display: none; }
+.cf-id { font-family: var(--font-mono); font-size: 12px; overflow-wrap: anywhere; }
+.cf-id-acoes { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; margin-left: 10px; }
+.cf-sub.is-alerta { color: var(--maybe); font-weight: 600; }
+.cf-h3 { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.cf-api { justify-self: start; width: max-content; margin: 4px 0; }
+.cf-origem h3 { margin: 8px 0 4px; font-size: 13px; color: var(--ink-2); }
+.cf-origem p { line-height: 1.6; }
+/* M102: Fontes e atualização */
+.cf-tudo { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.cf-etapa { flex: 1; min-width: 180px; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.cf-etapa.is-falha { color: var(--maybe); }
+.cf-tudo .btn[aria-disabled="true"] { opacity: .6; cursor: default; }
+.cf-com-info { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.cf-com-info .cf-h3 { margin: 0; }
+.cf-quando { display: grid; gap: 6px; justify-items: start; }
+.cf-quando .seg { flex-wrap: wrap; max-width: 100%; }
+.settings-memoria { display: grid; gap: 14px; align-content: start; }
+
+/* 0.17.1 · Configurações › Claude: comandos, skills e plugins (resumo no (i)) */
+.set-cmd-search { max-width: 280px; }
+.set-cmd-list { display: grid; max-height: 340px; overflow-y: auto; border: 1px solid var(--line-2); border-radius: var(--radius-sm); }
+.set-cmd-list:empty { display: none; }
+.set-cmd-row { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; font-size: 12.5px; }
+.set-cmd-row + .set-cmd-row { border-top: 1px solid var(--line-2); }
+.set-cmd-name { font-weight: 600; white-space: nowrap; }
+.set-cmd-kind { font-size: 10.5px; padding: 1px 6px; border-radius: var(--radius-full); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+.set-cmd-desc { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* 0.17.10: Conectores do Claude */
+.set-con-list { max-height: none; }
+.set-con-row { grid-template-columns: auto auto 1fr auto auto; padding-block: 6px; }
+.set-con-seg .seg-btn { height: 24px; padding: 0 10px; font-size: 12px; }
+.set-con-seg .seg-btn:disabled { opacity: .6; cursor: progress; }
+/* 0.17.12 · M56: TokenEconomizer */
+.set-te-body { display: grid; gap: 8px; }
+.set-te-scope-row { display: flex; align-items: center; gap: 8px; }
+.set-te-scope { max-width: 320px; }
+.set-te-row { grid-template-columns: minmax(0, 1fr) auto auto auto auto; padding-block: 7px; }
+.set-te-label { display: grid; gap: 1px; min-width: 0; }
+.set-te-desc { color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+.set-te-row .btn { height: 24px; padding: 0 8px; font-size: 12px; }
+.set-te-h { margin: 6px 0 2px; font: 700 12px/1.2 var(--font-text); color: var(--ink-2); }
+.set-te-tools, .set-te-resumo { display: grid; gap: 6px; }
+.set-te-tools:empty, .set-te-resumo:empty { display: none; }
+.set-te-tline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.set-te-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.set-te-chip { font: 11px/1.4 var(--font-mono, monospace); padding: 1px 6px; border-radius: var(--radius-full); border: 1px solid var(--line); color: var(--ink-2); }
+.set-te-actions { display: flex; align-items: center; gap: 6px; }
+.set-te-actions .btn { height: 28px; font-size: 12.5px; }
+.set-te-actions .btn:disabled, .set-te-row .btn:disabled { opacity: .5; cursor: default; }
+@media (max-width: 760px) { .set-te-row { grid-template-columns: minmax(0, 1fr) auto auto; } .set-te-row .set-con-seg { grid-column: 1 / -1; justify-self: start; } }
+
+/* 0.17.2 · Avisos do Claude com o mascote: cada estado com cor e pose próprias (pedido de 13/12/2026).
+   Terminou = faixa verde, mascote pula feliz duas vezes · Permissão = cartão âmbar, mascote acena sem parar, com anel pulsando ·
+   Erro = vermelho, mascote balança · Limite = marca-texto, mascote "dormindo". */
+.toast.toast-claude { border-left: 5px solid var(--tc, #2F9E5B); }
+.toast.toast-claude.is-done { --tc: #2F9E5B; }
+.toast.toast-claude.is-permission { --tc: #B97800; background: #F6C344; color: #1C1A12; }
+.toast.toast-claude.is-permission .toast-action { background: #1C1A12; color: #F6C344; }
+.toast.toast-claude.is-error { --tc: #8E1D21; }
+.toast.toast-claude.is-limit { --tc: var(--marker); }
+.toast.toast-claude.is-off { --tc: var(--muted); }
+.toast-buddy {
+  position: relative; flex: none; display: grid; place-items: center; width: 34px; height: 30px;
+  --buddy: var(--strip-acc-pessoal); --buddy-eye: #1C2027;
+}
+.toast-buddy[data-account="timenow"] { --buddy: var(--strip-acc-timenow); }
+.toast-buddy[data-account="pmodev"] { --buddy: var(--strip-acc-pmodev); }
+.toast-buddy svg { width: 28px; height: 21px; overflow: visible; }
+.toast-buddy-badge {
+  position: absolute; right: -2px; top: -4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: var(--radius-full);
+  display: grid; place-items: center; font: 700 10px/1 var(--font-text); font-style: normal; background: var(--tc); color: #FFFFFF;
+}
+.toast-claude.is-permission .toast-buddy-badge { background: #1C1A12; color: #F6C344; }
+.toast-claude.is-done .toast-buddy svg { animation: buddy-hop .9s ease-in-out 2; }
+.toast-claude.is-permission .toast-buddy .buddy-arm-r { transform-origin: left bottom; animation: buddy-wave .7s ease-in-out 1; }
+.toast-claude.is-permission .toast-buddy::after {
+  content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid #1C1A12; opacity: 0;
+  animation: buddy-ring 1.4s ease-out 1;
+}
+@keyframes buddy-wave { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-25deg); } }
+@media (prefers-reduced-motion: reduce) { .toast-buddy svg, .toast-buddy svg *, .toast-buddy::after { animation: none !important; } }
+body[data-buddy-motion="off"] :is(.toast-buddy svg, .toast-buddy svg *, .toast-buddy::after) { animation: none !important; }
+
+/* 0.17.2 · Configurações › Avisos: chaves por tipo ficam abaixo da geral e apagam quando ela desliga */
+.set-notice-subs { display: grid; gap: 6px; padding-left: 14px; border-left: 2px solid var(--line-2); }
+.set-notice-sub p { margin: 0 0 0 46px; }
+.set-notice-sub.is-off { opacity: .45; }
+.set-alert-row { max-width: 420px; }
+.set-auto-row .set-cmd-desc { white-space: normal; }
+/* 0.17.11 · M55: automação editável */
+.set-auto-item + .set-auto-item { border-top: 1px solid var(--line-2); }
+.set-auto-item .set-auto-row { grid-template-columns: auto 1fr auto auto; padding-block: 6px; }
+.set-auto-item.is-off .set-auto-main { opacity: .55; }
+.set-auto-item[aria-busy="true"] { opacity: .6; pointer-events: none; cursor: progress; } /* 0.17.11: mudando no Agendador */
+.set-auto-switch { gap: 0; }
+.set-auto-main { display: grid; gap: 1px; min-width: 0; }
+.set-auto-main .set-cmd-name { white-space: normal; overflow-wrap: anywhere; }
+.set-auto-acts { display: flex; gap: 4px; }
+.set-auto-acts .btn-sm, .set-auto-edit .btn-sm { height: 26px; padding: 0 10px; font-size: 12px; }
+.set-auto-edit { display: grid; gap: 8px; margin: 0 10px 10px 52px; padding: 10px; border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--sheet); }
+.set-auto-field { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.set-auto-field > span { min-width: 72px; }
+.set-auto-field .input { height: 28px; font-size: 12.5px; }
+.set-auto-wide .input { flex: 1; min-width: 0; font-family: var(--font-mono, monospace); }
+.set-auto-edit .small { margin: 0; }
+.set-auto-edit-acts { display: flex; justify-content: flex-end; gap: 6px; }
+
+/* 0.17.8 · subagentes no painel de limites */
+.lim-agents { list-style: none; margin: 4px 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.lim-agent { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-2); min-width: 0; }
+.lim-agent-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--ok); animation: lim-agent-pulse 1.6s ease-in-out infinite; }
+.lim-agent-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.lim-agent-meta { margin-left: auto; padding-left: 8px; font-size: 10.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lim-agent.is-done { color: var(--muted); }
+.lim-agent.is-done .lim-agent-dot { width: auto; height: auto; background: none; animation: none; color: var(--ok); font-size: 10px; line-height: 1; }
+.lim-agent.is-more { color: var(--muted); padding-left: 13px; }
+@keyframes lim-agent-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .lim-agent-dot { animation: none; } }
+/* 0.17.14 · M58: conector do claude.ai que pede login */
+.set-con-login { display: inline-block; margin-left: 6px; padding: 1px 7px; border: 1px dashed var(--maybe, var(--line)); border-radius: var(--radius-full); font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+/* 0.17.14 · M57: seletor do aviso de contexto do tamanho das opções */
+.settings-row .set-ctx-sel { flex: 0 0 auto; width: 130px; }
+/* 0.17.15 · M59: cartão Plugins (conta + Atualizar na mesma linha; total dos fixos em destaque) */
+.set-plug-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.set-plug-total { margin: 0; font-size: 13px; color: var(--ink-2); }
+.set-plug-total strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+/* 0.17.15 · M61: cartão Tela de conversa nova */
+.set-ini-intro { margin: 0; flex: 1; min-width: 0; }
+.set-ini-list { max-height: none; }
+.set-ini-row { grid-template-columns: 20px auto minmax(0, 1fr) auto auto; }
+.set-ini-row.is-off .set-cmd-name { color: var(--muted); }
+.set-ini-pos { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; text-align: center; }
+.set-ini-move { display: flex; gap: 2px; }
+.set-ini-btn { min-width: 28px; padding: 0 6px; }
+.set-ini-switch { font-size: 12px; }
+
+/* M81: aviso no tema da conta que emite (troca de conversa): faixa e botão na cor da conta, sem o amarelo da permissão */
+.toast.toast-acc { --tc: var(--acc-pessoal); border-left: 5px solid var(--tc); }
+.toast.toast-acc[data-account="timenow"] { --tc: var(--acc-timenow); }
+.toast.toast-acc[data-account="pmodev"] { --tc: var(--acc-pmodev); }
+.toast.toast-claude.is-permission.toast-acc { background: var(--sheet, #1d1d1d); color: inherit; }
+.toast.toast-claude.is-permission.toast-acc .toast-action { background: var(--tc); color: #fff; }
+.toast-claude.is-permission.toast-acc .toast-buddy-badge { background: var(--tc); color: #fff; }
+
+/* M83 · Cartão "Economia de tokens" compartilhado (lib/economia-painel.js): aba Claude (conversa vazia, M60) e aba Agentes.
+   Veio do modules/claude/style.css sem mudança; o cabeçalho .cc-day-* também é usado pelo "Seu dia" da aba Claude. */
+.cc-day-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
+.cc-day-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.cc-day-title strong { font-size: 13px; color: var(--ink); }
+.cc-day-date { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-day-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+/* 0.17.15 · M60 · Economia de tokens (conversa vazia, no período da comparação). Antes = cinza neutro (linha de base),
+   depois = azul do IRON; cada barra leva o número escrito e a variação vem com seta e sinal (não depende só da cor).
+   Validado (skill dataviz): claro #8B939D × #2340C8, escuro #626A75 × #6E86F7; ΔE CVD ≥ 19, contraste ≥ 3:1. */
+.cc-eco { --eco-antes: #8B939D; --eco-depois: #2340C8; container-type: inline-size; display: grid; gap: 12px; }
+@media (prefers-color-scheme: dark) { .cc-eco { --eco-antes: #626A75; --eco-depois: #6E86F7; } }
+.cc-eco-link { border: 0; background: transparent; padding: 4px 6px; border-radius: var(--radius-xs); font: inherit; font-size: 12px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; white-space: nowrap; }
+.cc-eco-link:hover, .cc-eco-link:focus-visible { color: var(--ink); background: var(--line-2); outline: none; }
+.cc-eco-heroes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@container (max-width: 520px) { .cc-eco-heroes { grid-template-columns: 1fr; } }
+.cc-eco-hero { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--sheet); min-width: 0; }
+.cc-eco-hero-t { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.cc-eco-hero-n { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; font-variant-numeric: tabular-nums; }
+.cc-eco-hero-antes { font-size: 15px; color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.cc-eco-hero-seta { color: var(--muted); }
+.cc-eco-hero-depois { font: 700 28px/1 var(--font-display); letter-spacing: .01em; color: var(--ink); }
+.cc-eco-hero-sub { font-size: 11.5px; color: var(--muted); }
+.cc-eco-var { display: inline-block; padding: 1px 7px; border-radius: var(--radius-full); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; border: 1px solid var(--line); color: var(--ink-2); }
+.cc-eco-var.is-good { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+.cc-eco-var.is-bad { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); border-color: transparent; }
+.cc-eco-legend { display: flex; gap: 14px; font-size: 11.5px; color: var(--ink-2); padding: 0 2px; }
+.cc-eco-key::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; background: var(--eco-antes); }
+.cc-eco-key.is-depois::before { background: var(--eco-depois); }
+.cc-eco-chart { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@container (max-width: 560px) { .cc-eco-chart { grid-template-columns: 1fr; } }
+.cc-eco-block { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--sheet); min-width: 0; }
+.cc-eco-block h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); cursor: help; }
+.cc-eco-unit { font-size: 10.5px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.cc-eco-row { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.cc-eco-acc { font-size: 12px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-eco-bars { display: grid; gap: 2px; min-width: 0; }
+.cc-eco-bar { display: flex; align-items: center; gap: 6px; min-width: 0; height: 14px; }
+.cc-eco-track { flex: 1; min-width: 0; display: flex; align-items: center; height: 10px; }
+.cc-eco-fill { display: block; height: 10px; border-radius: 0 4px 4px 0; background: var(--eco-antes); }
+.cc-eco-bar.is-depois .cc-eco-fill { background: var(--eco-depois); }
+.cc-eco-val { min-width: 48px; text-align: right; font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cc-eco-bar.is-depois .cc-eco-val { color: var(--ink); font-weight: 600; }
+.cc-eco-read { margin: 0; font-size: 12px; color: var(--ink-2); padding: 0 2px; }
+.cc-eco-note { margin: 0; font-size: 12px; color: var(--muted); }
+.cc-eco-erro { margin: 0; font-size: 12px; color: var(--danger); }
+/* M92 · idade da medição e tabela hoje × 7 dias × antes */
+.cc-eco-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; font-size: 12px; color: var(--muted); }
+.cc-eco-status .btn[aria-disabled="true"] { opacity: .55; cursor: default; }
+.cc-eco-tab { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius); }
+.cc-eco-tab th, .cc-eco-tab td { padding: 3px 8px; text-align: right; vertical-align: baseline; }
+.cc-eco-tab thead th { padding-top: 8px; font-size: 10.5px; font-weight: 700; color: var(--ink-2); }
+.cc-eco-tab th[scope="row"] { text-align: left; font-weight: 400; color: var(--ink-2); white-space: nowrap; }
+.cc-eco-tab td { color: var(--ink); }
+.cc-eco-tab td .cc-eco-var { margin-left: 6px; font-size: 11px; }
+.cc-eco-tab tr.is-antes td { color: var(--muted); }
+.cc-eco-tab .cc-eco-tab-conta { text-align: left; font-weight: 700; color: var(--ink); border-top: 1px solid var(--line); padding-top: 6px; }
+.cc-eco-tab tbody:last-child tr:last-child > * { padding-bottom: 8px; }
+.cc-eco-tab .cc-eco-tab-nota { text-align: left; font-size: 11px; color: var(--muted); }
+@container (max-width: 420px) { .cc-eco-tab th, .cc-eco-tab td { padding-left: 4px; padding-right: 4px; font-size: 11px; } .cc-eco-tab td .cc-eco-var { display: block; margin: 2px 0 0; width: max-content; margin-left: auto; } }
+.cc-eco-medir { display: grid; justify-items: start; gap: 8px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: var(--radius); }
+
+
+/* ===================================================================================================================
+   0.20.4 · Dynamic Island na pílula. Tudo por atributo no <body> (data-pil-*), ligado em Configurações › Pílula; sem o
+   atributo nenhuma regra daqui vale e a pílula fica como era. Movimento: as regras com animação só existem quando a
+   chave da animação está em data-pil-anim (o shell tira tudo com "Animações reduzidas" ou o reduzir movimento do Windows)
+   e o @media (prefers-reduced-motion) mais embaixo pára o que sobrar.
+   =================================================================================================================== */
+.pill { --anel-verde: #4FD08A; --anel-amarelo: var(--marker); --anel-vermelho: var(--strip-late); --pil-ac: var(--strip-acc-pessoal); }
+body[data-account="timenow"] .pill { --pil-ac: var(--strip-acc-timenow); }
+body[data-account="pmodev"] .pill { --pil-ac: var(--strip-acc-pmodev); }
+/* 0.29.1: no claro a pílula fica clara, com as cores da paleta (Configurações › Pílula › Cor da pílula: ou sempre escura). */
+@media (prefers-color-scheme: light) {
+  body:not([data-pilula-cor="escura"]) .pill {
+    --strip: var(--sheet); --strip-ink: var(--ink); --strip-muted: var(--muted); --strip-line: var(--line);
+    --strip-hover: var(--nav-active); --strip-field: var(--sheet-2); --strip-field-line: var(--line); --strip-field-focus: var(--sheet); --strip-placeholder: var(--muted);
+    --strip-focus: var(--pen); --strip-late: var(--danger); --strip-buddy: color-mix(in srgb, var(--acc-pessoal) 60%, var(--ink));
+    --strip-acc-pessoal: var(--acc-pessoal); --strip-acc-timenow: var(--acc-timenow); --strip-acc-pmodev: var(--acc-pmodev);
+    --aviso: var(--maybe); --marker: var(--maybe); --anel-verde: var(--ok);
+    --shadow-pill: 0 8px 12px -8px rgba(17, 20, 24, .34), 0 2px 4px rgba(17, 20, 24, .12);
+  }
+}
+
+/* 1 · Gestos: uma linha com reticências, sem quebrar e voltar; a pílula expandida só fica mais larga e mais alta. */
+body[data-pil-gestos="on"] .pill :is(.pill-line1, .pill-line2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+body[data-pil-gestos="on"] .pill.is-cheia .pill-line2 { -webkit-line-clamp: unset; line-clamp: unset; -webkit-box-orient: unset; }
+body[data-pil-gestos="on"] .pill.is-fixa { outline: 2px solid var(--strip-focus); outline-offset: 2px; }
+.pill-info.is-vista { animation: pil-vista 240ms ease-out; }
+@keyframes pil-vista { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* 0.21.1 · Aberta pelo mouse (ou presa): só cresce para dentro da tela. A linha de cima não se mexe; o texto ganha linhas. */
+.pill.is-aberta { padding-bottom: var(--pill-sobra, 0px); }
+body.is-up .pill.is-aberta { padding-bottom: 0; padding-top: var(--pill-sobra, 0px); }
+.pill.is-aberta .pill-info { align-self: flex-start; margin-top: var(--info-top, 9px); gap: 3px; }
+body.is-up .pill.is-aberta .pill-info { align-self: flex-end; margin-top: 0; margin-bottom: var(--info-fim, 9px); }
+body[data-pil-gestos="on"] .pill.is-aberta .pill-info .pill-line2 { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-height: 1.3; animation: pil-vista 240ms ease-out; }
+body[data-pil-gestos="on"] .pill.is-aberta .pill-info .pill-line2.is-pins { display: flex; flex-direction: column; gap: 0; }
+.pill.is-aberta .pill-pinned { flex: none; }
+
+/* 2 · Forma elástica: mola amortecida (linear() com 41 pontos) na largura, altura e posição. */
+body[data-pil-elastica="on"] { --pill-dur: .52s; --pill-ease: linear(0, .0602, .2089, .3879, .5584, .7015, .8118, .8913, .9455, .9805, 1.0016, 1.0123, 1.0158, 1.0146, 1.0111, 1.0066, 1.0024, .9992, .9966, .9951, .9946, .9948, .9954, .9962, .9971, .9979, .9987, .9993, .9998, 1.0001, 1.0002, 1.0003, 1.0002, 1.0001, 1, 1, 1, 1, 1, 1, 1); }
+@media (prefers-reduced-motion: reduce) { body[data-pil-elastica="on"] { --pill-dur: 0ms; } }
+body[data-motion="reduce"][data-pil-elastica="on"] { --pill-dur: 0ms; }
+
+/* 3 e 5 · Borda: anel de uso da sessão (verde, amarelo, vermelho) ou cor da conta. Exclusivos (uma chave só). */
+.pill-anel { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 4; }
+.pill-anel[hidden] { display: none; }
+.pill-anel rect { x: 1px; y: 1px; width: calc(100% - 2px); height: calc(100% - 2px); rx: min(calc(var(--pill-base-h, 56px) / 2 + 3px), var(--radius-pill)); fill: none; stroke-width: 2px; }
+.pill-anel .trilho { stroke: rgba(255, 255, 255, .09); }
+.pill-anel .traco { stroke: var(--anel-verde); stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dasharray 1.2s cubic-bezier(.3, .7, .2, 1), stroke .4s ease; }
+.pill-anel[data-tom="amarelo"] .traco { stroke: var(--anel-amarelo); }
+.pill-anel[data-tom="vermelho"] .traco { stroke: var(--anel-vermelho); }
+/* 0.21 (M86): a cor da conta é o próprio filete de luz da borda (forte nos cantos de cima à esquerda e de baixo à direita,
+   quase apagado no meio) e uma sombra tingida embaixo; sem anel chapado.
+   :is(#pill, #pill-bolha) vence a sombra da pílula. */
+body[data-pil-borda="conta"] :is(#pill, #pill-bolha) { box-shadow: 0 7px 18px -7px color-mix(in srgb, var(--pil-ac) 55%, transparent), 0 6px 16px rgba(0, 0, 0, .24); }
+body[data-pil-borda="conta"] :is(#pill, #pill-bolha)::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 3;
+  background: linear-gradient(168deg, var(--pil-ac), color-mix(in srgb, var(--pil-ac) 46%, transparent) 34%, color-mix(in srgb, var(--pil-ac) 30%, transparent) 62%, color-mix(in srgb, var(--pil-ac) 80%, transparent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.pill-varre, .pill-onda { position: absolute; inset: -1.5px; border-radius: inherit; pointer-events: none; z-index: 5; opacity: 0; }
+
+/* Pergunte ao Claude desligado: pílula menor (a largura vem do shell) e o texto ocupa o lugar do campo. */
+body[data-pil-pergunte="off"] .pill:not(.pill-bolha) .pill-ask { display: none; }
+body[data-pil-pergunte="off"] .pill:not(.pill-bolha) .pill-info { flex: 1 1 auto; }
+
+/* 6 · Mini-timer: ocupa o lugar do campo "Pergunte ao Claude"; sem aumentar a pílula. */
+.pill-timer { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 6px; border-radius: var(--radius-full); white-space: nowrap;
+  background: color-mix(in srgb, var(--strip-focus) 18%, transparent); color: var(--strip-focus); font: 500 12.5px/1 var(--font-mono, monospace); font-variant-numeric: tabular-nums; }
+.pill-timer[hidden] { display: none; }
+.pill-timer span { display: inline-block; min-width: 5ch; text-align: right; font-variant-numeric: tabular-nums; } /* mm:ss: largura estável a cada segundo */
+.pill-timer svg { width: 18px; height: 18px; transform: rotate(-90deg); flex: none; }
+.pill-timer circle { fill: none; stroke-width: 3; }
+.pill-timer .tr { stroke: color-mix(in srgb, currentColor 22%, transparent); }
+.pill-timer .pr { stroke: currentColor; stroke-linecap: round; }
+.pill-timer[data-tom="amarelo"] { background: color-mix(in srgb, var(--marker) 18%, transparent); color: var(--marker); }
+.pill-timer[data-tom="vermelho"] { background: color-mix(in srgb, var(--strip-late) 18%, transparent); color: var(--strip-late); }
+.pill.has-timer:not(.pill-bolha) .pill-ask { display: none; }
+.pill.has-timer:not(.pill-bolha) .pill-info { flex: 1 1 auto; }
+.pill-timer.is-pulso { animation: pil-pulso .7s ease-out 2; }
+@keyframes pil-pulso { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.18); } }
+
+/* 4 · Compromisso perto: ícone da agenda na pílula (B) e bolha separada (A). */
+/* 0.29.1: tempo do Cronômetro na pílula */
+.pill-crono { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 8px; border: 0; border-radius: var(--radius-full); cursor: pointer; white-space: nowrap;
+  background: color-mix(in srgb, var(--strip-focus) 18%, transparent); color: var(--strip-focus); font: 500 12.5px/1 var(--font-mono, monospace); font-variant-numeric: tabular-nums; }
+.pill-crono[hidden], .pill.is-perm .pill-crono { display: none; }
+.pill-crono svg { width: 15px; height: 15px; flex: none; }
+.pill-crono span { min-width: 5ch; text-align: right; }
+.pill-crono[data-tom="parado"] { background: var(--strip-field); color: var(--strip-muted); }
+.pill-crono[data-tom="fim"] { background: color-mix(in srgb, var(--marker) 22%, transparent); color: var(--marker); }
+.pill-crono:focus-visible { outline: 2px solid var(--strip-focus); outline-offset: 1px; }
+.pill-agenda { flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin-left: -6px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--strip-focus); cursor: pointer; }
+.pill-agenda[hidden] { display: none; }
+.pill-agenda svg { width: 19px; height: 19px; }
+.pill-agenda:hover { background: var(--strip-hover); }
+.pill-agenda:focus-visible { outline: 2px solid var(--strip-focus); outline-offset: 1px; }
+.pill-bolha { left: var(--bolha-left, 0); width: var(--bolha-w, 0); height: var(--pill-base-h, 56px); padding: 0 12px 0 8px; gap: 8px; opacity: 0; transform: scale(.55); transform-origin: left center; visibility: hidden; pointer-events: none;
+  transition: left var(--pill-dur) var(--pill-ease), width var(--pill-dur) var(--pill-ease), opacity 220ms ease, transform var(--pill-dur) var(--pill-ease), visibility 0s linear var(--pill-dur); }
+.pill-bolha.is-on { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: left var(--pill-dur) var(--pill-ease), width var(--pill-dur) var(--pill-ease), opacity 220ms ease, transform var(--pill-dur) var(--pill-ease), visibility 0s; }
+.pill-bolha-ic { flex: none; display: grid; place-items: center; width: 30px; height: 30px; color: var(--strip-focus); }
+.pill-bolha-ic svg { width: 21px; height: 21px; }
+.pill-bolha .pill-info { flex: 1 1 auto; }
+body.is-up .pill-bolha { top: auto; bottom: 16px; }
+body.is-open .pill-bolha, body.is-focus .pill-bolha { display: none; }
+.pill.is-dividida .pill-ask { display: none; }
+
+/* 7 · Permissões em fila: contador "+N" e o próximo desliza para o lugar. */
+.pill-fila { flex: none; height: 26px; min-width: 38px; padding: 0 10px; display: inline-grid; place-items: center; border-radius: var(--radius-full); background: var(--strip-field); border: 1px solid var(--strip-focus); color: var(--strip-focus); font: 700 12.5px/1 var(--font-text); }
+.pill-fila[hidden] { display: none; }
+.pill-fila.is-pulo { animation: pil-pulo .45s ease-out; }
+@keyframes pil-pulo { 0% { transform: scale(1); } 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
+.pill.is-fila-slide :is(.pill-info, .pill-perm) { animation: pil-fila-desliza .5s var(--pill-ease, ease-out); }
+@keyframes pil-fila-desliza { from { transform: translateX(46px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* 8 · As 10 animações do caranguejo e da pílula (só CSS; cada uma depende da própria chave em data-pil-anim). */
+.buddy-zz, .buddy-confete, .buddy-relogio { display: none; position: absolute; pointer-events: none; }
+/* M109 · vida: os movimentos contínuos que a 0.26.0 tirou, agora só na pílula e com chave própria (a bolinha da conta segue parada) */
+body[data-pil-anim~="vida"] .pill-buddy[data-bstate="working"][data-mode="thinking"] .buddy-dots rect { animation: buddy-dot 1.2s ease-in-out infinite; }
+body[data-pil-anim~="vida"] .pill-buddy[data-bstate="working"][data-mode="thinking"] .buddy-dots rect:nth-child(2) { animation-delay: .2s; }
+body[data-pil-anim~="vida"] .pill-buddy[data-bstate="working"][data-mode="thinking"] .buddy-dots rect:nth-child(3) { animation-delay: .4s; }
+body[data-pil-anim~="vida"] .pill-buddy:is([data-bstate="working"][data-mode="tool"], [data-bstate="working"]:not([data-mode])) svg { animation: buddy-pace 2.4s ease-in-out infinite alternate; }
+body[data-pil-anim~="vida"] .pill-buddy:is([data-bstate="working"][data-mode="tool"], [data-bstate="working"]:not([data-mode])) .buddy-spark { animation: buddy-spark .6s steps(2) infinite; }
+body[data-pil-anim~="vida"] .pill-buddy:is([data-bstate="working"][data-mode="tool"], [data-bstate="working"]:not([data-mode])) .buddy-body { animation: buddy-bob .4s steps(2) infinite; }
+body[data-pil-anim~="vida"] .pill-buddy:is([data-bstate="working"][data-mode="tool"], [data-bstate="working"]:not([data-mode])) .buddy-legs-a { animation: buddy-step .4s steps(1) infinite; }
+body[data-pil-anim~="vida"] .pill-buddy:is([data-bstate="working"][data-mode="tool"], [data-bstate="working"]:not([data-mode])) .buddy-legs-b { animation: buddy-step .4s steps(1) infinite .2s; }
+body[data-pil-anim~="vida"] .pill-buddy[data-bstate="working"][data-mode="text"] .buddy-arm-l { animation: buddy-type .3s steps(1) infinite; }
+body[data-pil-anim~="vida"] .pill-buddy[data-bstate="working"][data-mode="text"] .buddy-arm-r { animation: buddy-type .3s steps(1) infinite .15s; }
+body[data-pil-anim~="vida"] .pill-buddy[data-bstate="working"][data-mode="text"] .buddy-body { animation: buddy-bob .6s steps(2) infinite; }
+@keyframes buddy-dot { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-1px); } }
+@keyframes buddy-pace { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
+@keyframes buddy-spark { 0% { opacity: 1; } 50% { opacity: .2; } }
+@keyframes buddy-bob { 50% { transform: translateY(-1px); } }
+@keyframes buddy-step { 0% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+@keyframes buddy-type { 0% { transform: translateY(0); } 50% { transform: translateY(1px); } }
+/* M109 · limite: cochila respirando */
+body[data-pil-anim~="limite"] .pill-buddy[data-bstate="error"][data-mode="limit"] svg { animation: buddy-breathe 3s ease-in-out infinite; }
+@keyframes buddy-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(.94); } }
+/* M109 · espera: só transform (filter ou opacity na pílula cortaria o desfoque do Vidro) */
+body[data-pil-anim~="espera"] .pill.a-espera { animation: pil-respira 4.2s ease-in-out infinite; }
+@keyframes pil-respira { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.015); } }
+/* 1 vez */
+body[data-pil-anim~="vez"] .pill-buddy.a-vez .buddy-arm-r { transform-origin: left bottom; animation: pil-aceno 1.5s ease-in-out 1; }
+@keyframes pil-aceno { 0%, 100% { transform: rotate(0); } 15%, 45%, 75% { transform: translateY(-3px) rotate(-38deg); } 30%, 60% { transform: translateY(-3px) rotate(-12deg); } }
+/* 2 perm */
+body[data-pil-anim~="perm"] .pill-buddy.a-perm .buddy-eyes { transform: translateX(1px); transition: transform .3s ease; }
+/* 3 aviso */
+body[data-pil-anim~="aviso"] .pill.a-aviso .pill-onda { opacity: 1; padding: 1.5px; background: linear-gradient(100deg, transparent 38%, color-mix(in srgb, var(--strip-focus) 90%, #fff) 50%, transparent 62%) 140% 0 / 260% 100%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: pil-onda 1.3s ease-out 1 forwards; }
+@keyframes pil-onda { from { background-position: 140% 0; opacity: 1; } 90% { opacity: 1; } to { background-position: -40% 0; opacity: 0; } }
+/* 6 conta */
+body[data-pil-anim~="conta"] .pill-buddy.a-conta svg { animation: pil-lado 1s ease-in-out 1; }
+@keyframes pil-lado { 0% { transform: translateX(0); } 20% { transform: translateX(-9px); } 45% { transform: translateX(-9px) translateY(-2px); } 70% { transform: translateX(9px); } 100% { transform: translateX(0); } }
+body[data-pil-anim~="conta"][data-pil-borda="conta"] .pill.a-varre .pill-varre { opacity: 1; border: 2px solid var(--pil-to, transparent); clip-path: inset(0 100% 0 0); animation: pil-varre .9s cubic-bezier(.5, 0, .2, 1) 1 forwards; }
+@keyframes pil-varre { from { clip-path: inset(0 100% 0 0); } 85% { clip-path: inset(0 0 0 0); opacity: 1; } to { clip-path: inset(0 0 0 0); opacity: 0; } }
+/* 7 tarefa */
+body[data-pil-anim~="tarefa"] .pill-buddy.a-tarefa svg { animation: buddy-hop .9s ease-in-out 1; }
+body[data-pil-anim~="tarefa"] .pill-buddy.a-tarefa .buddy-confete { display: block; left: 12px; top: 2px; width: 16px; height: 10px; }
+.buddy-confete i { position: absolute; left: 7px; top: 6px; width: 3px; height: 3px; border-radius: 1px; background: var(--strip-focus); opacity: 0; }
+.buddy-confete i:nth-child(2) { background: var(--marker); }
+.buddy-confete i:nth-child(3) { background: var(--strip-late); }
+body[data-pil-anim~="tarefa"] .pill-buddy.a-tarefa .buddy-confete i { animation: pil-confete .95s ease-out 1 forwards; }
+body[data-pil-anim~="tarefa"] .pill-buddy.a-tarefa .buddy-confete i:nth-child(1) { --dx: -9px; --dy: -11px; }
+body[data-pil-anim~="tarefa"] .pill-buddy.a-tarefa .buddy-confete i:nth-child(2) { --dx: 0px; --dy: -15px; animation-delay: .05s; }
+body[data-pil-anim~="tarefa"] .pill-buddy.a-tarefa .buddy-confete i:nth-child(3) { --dx: 9px; --dy: -11px; animation-delay: .1s; }
+@keyframes pil-confete { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(200deg); opacity: 0; } }
+/* 8 dorme */
+body[data-pil-anim~="dorme"] .pill-buddy.a-dorme .buddy-eyes { transform: scaleY(.18) translateY(3px); }
+body[data-pil-anim~="dorme"] .pill-buddy.a-dorme .buddy-zz { display: block; right: -4px; top: -3px; font: 800 9px/1 var(--font-text); letter-spacing: -.02em; color: var(--strip-muted); animation: pil-zz 3s ease-in-out 1 both; }
+@keyframes pil-zz { 0% { transform: translate(0, 4px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(4px, -5px); opacity: 0; } }
+/* 9 relógio */
+body[data-pil-anim~="relogio"] .pill-buddy.a-relogio .buddy-relogio { display: block; right: -3px; bottom: 1px; width: 15px; height: 15px; color: var(--marker); }
+.buddy-relogio svg { width: 100%; height: 100%; }
+body[data-pil-anim~="relogio"] .pill-buddy.a-relogio .buddy-relogio .ponteiro { transform-origin: 6px 6px; }
+
+/* Reduzir movimento (Windows): nada das animações novas anda. "Animações reduzidas" já corta tudo em theme.css. */
+@media (prefers-reduced-motion: reduce) {
+  .pill.a-espera, .pill-buddy .buddy-zz, .pill-buddy .buddy-confete i, .pill-buddy .buddy-relogio .ponteiro, .pill-timer, .pill-fila,
+  .pill .pill-onda, .pill .pill-varre, .pill-info, .pill-perm, .pill-anel .traco, .pill-buddy.a-vez .buddy-arm-r,
+  .pill-buddy.a-conta svg, .pill-buddy.a-tarefa svg { animation: none !important; transition: none !important; }
+  .pill { transition: none !important; }
+}
+.set-pil-sub { display: grid; gap: 8px; }
+.set-pil-sub .settings-row .input { flex: 0 0 auto; width: 104px; }
+.set-pil-dias { flex-wrap: wrap; }
+.set-pil-sub .set-hk-curto { flex: 0 0 auto; }
+.set-pil-anims { display: grid; gap: 8px; padding-left: 4px; }
+
+/* 0.20.7: Configurações enxutas: resumo de uma linha no cabeçalho do cartão, rótulos de largura fixa, Avançado com cartões dentro */
+.set-card-tit { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex: 1; }
+.set-card-tit .card-title { flex: none; }
+.set-card-sum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--ink-2); }
+.set-card-sum[hidden] { display: none; }
+.set-hk-rot { flex: 0 0 170px; }
+.set-kv-v { flex: 1; font-size: 13px; color: var(--ink-2); }
+.set-pil-sub[hidden], .set-notice-subs[hidden], .settings-row[hidden] { display: none; }
+.set-pil-anims { grid-template-columns: 1fr 1fr; column-gap: 16px; }
+.set-card-body > .set-card.is-fold { border-left: 0; border-right: 0; border-radius: 0; box-shadow: none; background: transparent; border-top: 1px solid var(--line); }
+.set-card-body > .set-card.is-fold .set-card-head { padding-left: 0; padding-right: 0; }
+.set-card-body > .set-card.is-fold .set-card-body { padding-left: 0; padding-right: 0; }
+.set-notice-subs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+
+/* 0.20.7 (revisão do André): todos os rótulos das linhas na mesma coluna (o controle começa sempre no mesmo lugar,
+   em vez de uns encostados à esquerda e outros à direita) e submenus dentro do Avançado com UMA linha entre eles. */
+.settings-row > .set-hotkey:first-child:not(.mono):not(.set-hk-curto) { flex: 0 0 170px; }
+.set-card-body:has(> .set-card.is-fold) { gap: 0; }
+.set-card-body > .set-card.is-fold { border-bottom: 0; }
+.set-card-body > :not(.set-card) + .set-card.is-fold { margin-top: 8px; }
+.settings-row > .set-hotkey.mono { flex: 0 1 auto; margin-right: 8px; }
+
+/* 0.29 · Configurações › Aparência: tema, cores e cantos, cada opção com a sua amostra */
+.settings-row.ap-linha { align-items: flex-start; }
+.ap-linha > .set-hotkey:first-child { padding-top: 11px; }
+.ap-linha > .info-btn { margin-top: 10px; }
+.ap-grade { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.ap-op { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 40px; padding: 5px 9px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--sheet); color: var(--ink-2); font: 600 12.5px/1.2 var(--font-text); text-align: left; cursor: pointer; }
+.ap-op:hover { border-color: var(--muted); color: var(--ink); }
+.ap-op.is-on { border-color: var(--pen); box-shadow: inset 0 0 0 1px var(--pen); color: var(--ink); }
+.ap-am { flex: none; position: relative; display: block; width: 34px; height: 26px; overflow: hidden; border: 1px solid var(--line); background: var(--paper); border-radius: var(--radius-xs); }
+.ap-am i { position: absolute; display: block; }
+/* Cores: um pedaço de tela na própria paleta, no tema em uso (faixa da pílula, cartão, botão e destaque) */
+.ap-cor i:nth-child(1) { inset: 0 0 auto; height: 7px; background: var(--strip); }
+.ap-cor i:nth-child(2) { left: 4px; right: 4px; top: 10px; bottom: -1px; background: var(--sheet); border: 1px solid var(--line); }
+.ap-cor i:nth-child(3) { left: 8px; bottom: 4px; width: 9px; height: 5px; background: var(--pen); }
+.ap-cor i:nth-child(4) { right: 8px; bottom: 4px; width: 5px; height: 5px; background: var(--marker); }
+/* Tema: cores fixas, porque a amostra do claro continua clara no escuro */
+.ap-tema { background: #F4F6F3; border-color: #8B939D; }
+.ap-tema i:nth-child(1) { left: 5px; right: 5px; top: 6px; height: 3px; background: #15181C; }
+.ap-tema i:nth-child(2) { left: 5px; width: 13px; top: 12px; height: 3px; background: #6B737D; }
+.ap-tema[data-v="dark"] { background: #040506; }
+.ap-tema[data-v="dark"] i:nth-child(1) { background: #E8EBEE; }
+.ap-tema[data-v="system"] { background: linear-gradient(115deg, #F4F6F3 50%, #040506 50.5%); }
+.ap-tema[data-v="system"] i:nth-child(1) { right: auto; width: 11px; }
+.ap-tema[data-v="system"] i:nth-child(2) { left: auto; right: 4px; background: #E8EBEE; width: 9px; }
+/* Cantos: um cartão com botão, no raio da própria opção (data-cantos na amostra) */
+.ap-canto { border: 0; background: none; border-radius: 0; }
+.ap-canto i:nth-child(1) { inset: 0; border: 1.5px solid var(--muted); border-radius: var(--radius-sm); }
+.ap-canto i:nth-child(2) { left: 6px; right: 6px; bottom: 5px; height: 8px; background: var(--pen); border-radius: var(--radius-xs); }
+
+/* 0.29.1: situação da conexão do titular (pedido da frente Finanças) */
+.cf-tit-sit { margin-bottom: 14px; }
+.cf-tit-sit > .btn { margin-top: 8px; }
+
+/* 0.29.1: Configurações › Cronômetro */
+.set-crono { display: grid; gap: 12px; }
+.set-crono-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+
+/* 0.40.0: cartão Lojas */
+.set-lojas-linha { flex-wrap: wrap; }
+.set-lojas-ops { display: flex; flex: 1; flex-wrap: wrap; gap: 6px 14px; }
+.settings-row .input.set-lojas-curto { flex: 0 0 auto; width: 104px; }
